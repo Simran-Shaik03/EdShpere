@@ -1,0 +1,433 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────
+   EdSphere — Global CSS Design System  (Nude / Warm Neutral)
+   ────────────────────────────────────────────────────────────── */
+
+/* Brand CSS Variables — defaults (overridden by BrandContext) */
+:root {
+  --brand-primary: #618764;
+  --brand-primary-light: #9CB080;
+  --brand-primary-dark: #2B5748;
+  --brand-secondary: #9CB080;
+  --brand-secondary-light: #C2D3B8;
+  --brand-accent: #2B5748;
+  --brand-accent-glow: rgba(43,87,72,0.15);
+  --brand-surface: #FAFBF9;
+  --brand-surface-elevated: #FFFFFF;
+  --brand-surface-border: #D8DFD5;
+  --brand-background: #F2F5F0;
+  --brand-background-deep: #E5EBE0;
+  --brand-text-primary: #273338;
+  --brand-text-secondary: #3D4C44;
+  --brand-text-muted: #708277;
+  --brand-success: #6B8F6B;
+  --brand-warning: #C4925A;
+  --brand-error: #B55E52;
+  --brand-gradient: linear-gradient(135deg, #618764 0%, #9CB080 50%, #2B5748 100%);
+  --brand-gradient-subtle: linear-gradient(135deg, rgba(97,135,100,0.07) 0%, rgba(156,176,128,0.03) 100%);
+  --brand-poster-gradient: linear-gradient(145deg, #E2E8DE 0%, #FAFBF9 50%, #EBF1E6 100%);
+  
+  /* Tenant Dynamic Typography Stacks */
+  --brand-heading-font: 'Sora', sans-serif;
+  --brand-body-font: 'Inter', sans-serif;
+  --brand-mono-font: 'Geist Mono', 'DM Mono', monospace;
+  --brand-heading-tracking: -0.02em;
+  --brand-heading-weight: 700;
+  --brand-heading-leading: 1.2;
+  --brand-heading-transform: none;
+  --brand-heading-antialiasing-webkit: antialiased;
+  --brand-heading-antialiasing-moz: grayscale;
+  --brand-heading-style: sans-serif;
+
+  /* Large Hero Section variables */
+  --brand-hero-font: 'Poppins', sans-serif;
+  --brand-hero-weight: 600;
+
+  /* Shadow tokens */
+  --shadow-xs: 0 1px 2px rgba(39,51,56,0.06);
+  --shadow-sm: 0 2px 6px rgba(39,51,56,0.08), 0 1px 2px rgba(39,51,56,0.04);
+  --shadow-md: 0 4px 16px rgba(39,51,56,0.1), 0 2px 4px rgba(39,51,56,0.06);
+  --shadow-lg: 0 8px 32px rgba(39,51,56,0.12), 0 4px 8px rgba(39,51,56,0.06);
+  --shadow-xl: 0 16px 48px rgba(39,51,56,0.14), 0 8px 16px rgba(39,51,56,0.08);
+}
+
+/* Tailwind CSS v4+ Theme Configuration */
+@theme {
+  --font-heading: var(--brand-heading-font);
+  --font-body: var(--brand-body-font);
+  --font-mono: var(--brand-mono-font);
+  
+  --tracking-brand-heading: var(--brand-heading-tracking);
+  --font-weight-brand-heading: var(--brand-heading-weight);
+  --leading-brand-heading: var(--brand-heading-leading);
+}
+
+/* Dynamic Typography Utility Tokens */
+@utility brand-heading {
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-brand-heading);
+  letter-spacing: var(--tracking-brand-heading);
+  line-height: var(--leading-brand-heading);
+  text-transform: var(--brand-heading-transform);
+  -webkit-font-smoothing: var(--brand-heading-antialiasing-webkit);
+  -moz-osx-font-smoothing: var(--brand-heading-antialiasing-moz);
+}
+
+@utility brand-body {
+  font-family: var(--font-body);
+}
+
+@utility brand-mono {
+  font-family: var(--font-mono);
+}
+
+/* ── Reset & Base ── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--brand-background);
+  color: var(--brand-text-primary);
+  font-family: var(--brand-body-font);
+  min-height: 100vh;
+  line-height: 1.6;
+  transition: background-color 0.4s ease, color 0.3s ease;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--brand-surface-border);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-secondary);
+}
+
+/* ── Selection ── */
+::selection {
+  background-color: var(--brand-secondary-light);
+  color: var(--brand-text-primary);
+}
+
+/* ── Typography ── */
+h1, h2, h3, h4, h5, h6 {
+  @apply brand-heading;
+  color: var(--brand-text-primary);
+}
+
+code, pre, kbd {
+  @apply brand-mono;
+}
+
+a {
+  color: var(--brand-primary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+a:hover {
+  color: var(--brand-primary-dark);
+}
+
+/* ── Focus ── */
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── Animations ── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-6px); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+
+/* ── Animation classes ── */
+.animate-fade-in-up    { animation: fadeInUp 0.5s ease forwards; }
+.animate-fade-in       { animation: fadeIn 0.4s ease forwards; }
+.animate-slide-in-left { animation: slideInLeft 0.4s ease forwards; }
+.animate-float         { animation: float 5s ease-in-out infinite; }
+.animate-spin-slow     { animation: spin-slow 20s linear infinite; }
+.animate-pulse-soft    { animation: pulse-soft 2.5s ease-in-out infinite; }
+
+/* ── Gradient Text ── */
+.gradient-text {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Shimmer skeleton ── */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--brand-background-deep) 0px,
+    var(--brand-surface) 200px,
+    var(--brand-background-deep) 400px
+  );
+  background-size: 600px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ── Divider ── */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--brand-surface-border), transparent);
+}
+
+/* ── Utility Classes ── */
+.card {
+  background: var(--brand-surface-elevated);
+  border: 1px solid var(--brand-surface-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--brand-secondary);
+}
+
+.card-flat {
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-surface-border);
+  border-radius: 12px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-family: var(--brand-mono-font);
+}
+
+/* ── Buttons ── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 24px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  font-family: var(--brand-body-font);
+  background: var(--brand-primary);
+  color: #FDF8F4;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: var(--shadow-sm);
+}
+.btn-primary:hover,
+a.btn-primary:hover {
+  background: var(--brand-primary-dark);
+  color: #FDF8F4 !important;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 24px;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 14px;
+  font-family: var(--brand-body-font);
+  background: var(--brand-surface-elevated);
+  color: var(--brand-text-secondary);
+  border: 1px solid var(--brand-surface-border);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: var(--shadow-xs);
+}
+.btn-secondary:hover,
+a.btn-secondary:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary) !important;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 13px;
+  font-family: var(--brand-body-font);
+  background: transparent;
+  color: var(--brand-text-muted);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.btn-ghost:hover {
+  background: var(--brand-background-deep);
+  color: var(--brand-text-secondary);
+}
+
+/* ── Input ── */
+.input-base {
+  width: 100%;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: var(--brand-surface-elevated);
+  border: 1px solid var(--brand-surface-border);
+  color: var(--brand-text-primary);
+  font-family: var(--brand-body-font);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: var(--shadow-xs);
+}
+.input-base:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-accent-glow);
+}
+.input-base::placeholder {
+  color: var(--brand-text-muted);
+}
+
+/* ── Label ── */
+.label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brand-text-muted);
+  font-family: var(--brand-body-font);
+  margin-bottom: 8px;
+}
+
+/* ── Section Header ── */
+.section-overline {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--brand-text-muted);
+  font-family: var(--brand-mono-font);
+}
+
+/* ── Print ── */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}
+
+/* Hide scrollbar utility class */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
+}
+
+/* ── Antigravity Premium UI Revamp Additions ── */
+.canvas-grid-pattern {
+  background-image: radial-gradient(rgba(97, 135, 100, 0.09) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+  background-color: var(--brand-background);
+}
+
+.glass-panel {
+  background: rgba(250, 251, 249, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(216, 223, 213, 0.5);
+}
+
+.dark-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dark-scrollbar::-webkit-scrollbar-track {
+  background: #0f141c;
+}
+.dark-scrollbar::-webkit-scrollbar-thumb {
+  background: #252e3d;
+  border-radius: 4px;
+}
+.dark-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-primary);
+}
+
+.input-base:hover {
+  border-color: var(--brand-primary-light);
+}
+
+/* Tactile pill transition helper */
+.pill-tab-active {
+  box-shadow: 0 4px 12px rgba(97, 135, 100, 0.15);
+  transform: translateY(-0.5px);
+}
+
