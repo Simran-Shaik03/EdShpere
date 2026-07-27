@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EdSphere Automation Suite
+
+EdSphere is an Education Asset Automation Suite built with Next.js 16 and React 19. It allows you to generate sleek credentials at any scale, including certificates, badges, and ATS-optimized resumes. Features are rendered in your browser, polished by AI, and exported at full resolution with zero server overhead.
+
+## Features
+- **Poster Studio:** Generate high-resolution certificates and badges entirely in the browser with live preview and one-click PNG export.
+- **Resume Builder:** Design ATS-optimized A4 resumes with instant print-ready PDF export using `html2canvas` and `jsPDF`.
+- **AI Polish Engine:** Rewrite summaries and bullets with ATS keyword injection and targeted tone control.
+- **AI Image Studio:** Synthesize high-resolution assets using natural language prompts.
+- **Pre-Flight Check:** InDesign-inspired layout scanner for detecting text clipping and canvas violations before export.
+- **Social & Video Studio:** Generate square social posters and 15-second vertical video promo reels.
+
+## Tech Stack
+- **Framework:** Next.js 16.2.9 (App Router)
+- **Library:** React 19
+- **Styling:** Tailwind CSS 4
+- **PDF & Image Generation:** `html-to-image`, `html2canvas`, `jspdf`
+- **AI Integrations:** Google Gemini, Groq, Pollinations AI, OpenAI
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+Make sure you have Node.js and npm installed on your machine.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+### Installation & Setup
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. **Environment Variables:**
+   Create a `.env` file in the root directory (`edsphere-app`) and configure the necessary API keys. Here are the required and optional variables:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```env
+   # ── Google Gemini AI (Used for Image Generation only) ──
+   # Get your key at: https://aistudio.google.com/app/apikey
+   GEMINI_API_KEY=your_gemini_api_key_here
 
-## Learn More
+   # ── Pollinations AI (Used for AI Image, Video, Audio, and Text generation) ──
+   # Get your key at: https://enter.pollinations.ai
+   POLLINATIONS_API_KEY=your_pollinations_api_key_here
 
-To learn more about Next.js, take a look at the following resources:
+   # ── Groq AI (Used for ATS Checker, Text Polish, Resume Parser) ──
+   # Get your FREE key at: https://console.groq.com/keys
+   GROQ_API_KEY=your_groq_api_key_here
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   # ── Canva Connect API (Optional) ──
+   # Required for: Canva template fetching, brand kit sync
+   CANVA_API_KEY=your_canva_api_key_here
+   CANVA_APP_ID=your_canva_app_id_here
+   CANVA_APP_ORIGIN=your_canva_app_origin_here
+   CANVA_HMR_ENABLED=TRUE
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   # ── Unsplash Photos API ──
+   # Required for: Real photo search and backgrounds in Image Studio
+   UNSPLASH_ACCESS_KEY=your_unsplash_access_key_here
 
-## Deploy on Vercel
+   # ── Adobe API (Optional) ──
+   # Required for: Adobe Express Embed, Photoshop API, Adobe Stock
+   ADOBE_CLIENT_ID=your_adobe_client_id_here
+   ADOBE_CLIENT_SECRET=your_adobe_client_secret_here
+   ADOBE_ACCESS_TOKEN=your_adobe_access_token_here
+   ADOBE_ORG_ID=your_adobe_org_id_here
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   # ── App Config ──
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   NEXT_PUBLIC_APP_NAME=EdSphere
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+3. **Run the Development Server:**
+   ```bash
+   npm run dev
+   ```
+
+   The app will be running at [http://localhost:3000](http://localhost:3000).
