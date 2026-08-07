@@ -1,0 +1,58 @@
+export interface SlideItem {
+  type: 'title' | 'content' | 'closing';
+  title: string;
+  subtitle?: string;
+  bullets?: string[];
+  speakerNotes?: string;
+  imageUrl?: string;
+}
+
+export interface SlidePresentation {
+  presentationTitle: string;
+  slides: SlideItem[];
+}
+
+export const slideService = {
+  async extractTextFromFile(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch('http://localhost:4000/api/slides/extract-file', {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to extract text from file');
+    }
+
+    const data = await response.json();
+    return data.text;
+  },
+
+  async generateSlides(
+    text: string,
+    options: { slideCount: string; tone: string; apiKey?: string }
+  ): Promise<SlidePresentation> {
+    const response = await fetch('http://localhost:4000/api/slides/generate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        text,
+        slideCount: options.slideCount,
+        tone: options.tone,
+        apiKey: options.apiKey,
+      }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to generate slides');
+    }
+
+    return await response.json();
+  }
+};

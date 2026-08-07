@@ -68,9 +68,31 @@ Make sure you have Node.js and npm installed on your machine.
    NEXT_PUBLIC_APP_NAME=EdSphere
    ```
 
-3. **Run the Development Server:**
+3. **Run the Entire Stack:**
+   Ensure **Docker Desktop** is open and running on your Windows machine.
+   Once the Docker engine is running, execute the following command in the root `edsphere-app` directory:
    ```bash
-   npm run dev
+   docker-compose up -d --build
+   ```
+   This single command will:
+   - Boot up PostgreSQL and Redis.
+   - Build and start the Express Backend (Port 4000).
+   - Build and start the Next.js Frontend (Port 3000).
+
+4. **Initialize Database Schema (First Time Only):**
+   While the containers are running, navigate to the `database` folder to push your Prisma schema:
+   ```bash
+   cd database
+   npx prisma db push
+   cd ..
    ```
 
-   The app will be running at [http://localhost:3000](http://localhost:3000).
+5. **Access the Application:**
+   - **Frontend:** [http://localhost:3000](http://localhost:3000)
+   - **Backend API:** [http://localhost:4000](http://localhost:4000)
+
+### Manual Development Mode (Without Docker)
+If you prefer to run the Node.js servers manually instead of using Docker for the codebase:
+1. Run `docker-compose up -d postgres redis` (to only start the databases).
+2. Run `npm run dev` inside the `backend` folder.
+3. Run `npm run dev` inside the `frontend` folder.
