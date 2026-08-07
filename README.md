@@ -1,98 +1,128 @@
 # EdSphere Automation Suite
 
-EdSphere is an Education Asset Automation Suite built with Next.js 16 and React 19. It allows you to generate sleek credentials at any scale, including certificates, badges, and ATS-optimized resumes. Features are rendered in your browser, polished by AI, and exported at full resolution with zero server overhead.
+**EdSphere** is an enterprise-grade Educational Asset & Presentation Automation Platform built with **Next.js 16**, **React 19**, and **Express / MongoDB**. It enables educators, institutions, and professionals to synthesize, customize, and export print-ready certificates, digital badges, presentations, ATS-optimized resumes, and social media reels — powered by a multi-tier resilient AI pipeline.
 
-## Features
-- **Poster Studio:** Generate high-resolution certificates and badges entirely in the browser with live preview and one-click PNG export.
-- **Resume Builder:** Design ATS-optimized A4 resumes with instant print-ready PDF export using `html2canvas` and `jsPDF`.
-- **AI Polish Engine:** Rewrite summaries and bullets with ATS keyword injection and targeted tone control.
-- **AI Image Studio:** Synthesize high-resolution assets using natural language prompts.
-- **Pre-Flight Check:** InDesign-inspired layout scanner for detecting text clipping and canvas violations before export.
-- **Social & Video Studio:** Generate square social posters and 15-second vertical video promo reels.
+---
 
-## Tech Stack
-- **Framework:** Next.js 16.2.9 (App Router)
-- **Library:** React 19
-- **Styling:** Tailwind CSS 4
-- **PDF & Image Generation:** `html-to-image`, `html2canvas`, `jspdf`
-- **AI Integrations:** Google Gemini, Groq, Pollinations AI, OpenAI
+## 🌟 Modules & Core Features
 
-## Getting Started
+### 🎓 1. Digital Credential Studio
+- **📜 Certificates Studio:**
+  - Create print-ready A4 & Letter course completion certificates.
+  - High-resolution brand logo integration (supports preset logos like `edmentor-logo.png` & `favicon.png` or custom file uploads).
+  - Customizable instructor signatures, verification QR hashes, and color themes.
+  - Instant **300 DPI PNG** and vector-grade **PDF** export using `html-to-image` and `jsPDF`.
+- **🏅 Badges Studio (Digital Micro-Credentials):**
+  - **7 Vector Silhouette Shapes:** Hexagon ⬡, Shield 🛡️, Ribbon Crest 🏵️, Starburst ⭐, Diamond 💎, Circle Ring ⭕, and Octagon 🛑.
+  - **5 Metallic & Foil Rank Gradients:** Gold, Silver, Bronze, Platinum, and Cyber Emerald.
+  - **Center Emblem Customization:** 11+ Lucide vector icons, brand logo presets, or custom image uploads.
+  - **Draggable Sidebar Width Resizer:** Interactive panel resizer matching professional design suites.
+  - **Transparent PNG Export:** High-res 300 DPI transparent PNG exports tailored for LinkedIn, resumes, and email signatures.
+
+### 📊 2. Slide Studio (AI Presentation Generator)
+- **Document & File Extraction:** Upload `.pdf`, `.docx`, or `.txt` files (`pdf-parse`, `mammoth`) to auto-generate structured presentations.
+- **Editable Live Cards:** Modify slide titles, bullet points, theme colors, and layout structure in real-time.
+- **Saved Presentations Library:** Local storage persistence for saving, editing, and managing generated slide decks.
+- **Multi-Format Export:** One-click download as native `.pptx` (Microsoft PowerPoint) via `pptxgenjs` or `.pdf`.
+- **4-Tier Resilient AI Pipeline:** Built-in automatic fallback chain for zero downtime and zero quota failure:
+  1. **Google Gemini 1.5 Flash** (Primary structuring engine)
+  2. **OpenRouter API** (ChatGPT `gpt-4o-mini` & Open Models)
+  3. **Groq AI** (Ultra-fast `llama-3.3-70b-versatile` under 200ms)
+  4. **Pollinations AI** (Unlimited $0 cost fallback)
+
+### 📄 3. Resume Builder & ATS Checker
+- **ATS Optimization:** Live ATS keyword checker, content auditor, and score analyzer.
+- **AI Text Polish Console:** Rewrite resume summaries and bullet points with targeted tone control.
+- **Print-Ready Export:** Export clean A4 PDF resumes without layout shifting.
+
+### 🎨 4. AI Image Studio
+- **Multi-Provider AI Asset Generation:** Generate high-res educational graphics, avatars, and banner art using natural language prompts via Gemini, Pollinations, and Unsplash.
+
+### 🎬 5. Social & Video Studio
+- **Mobile Reel Preview:** 15-second promo video reel playback with audio note synthesis and soundwave visualization.
+- **Social Post Builder:** Clean brand overlays, unconstrained transparent logo embedding, and instant social card export.
+
+---
+
+## 🏗️ Tech Stack & Architecture
+
+- **Frontend:** Next.js 16.2.9 (App Router / Turbopack), React 19, Lucide Icons, Tailwind CSS
+- **Backend:** Express.js, TypeScript, Node.js, Multer
+- **Database & Storage:** MongoDB / Mongoose, Redis, LocalStorage Persistence
+- **Render Engines:** `html-to-image`, `html2canvas`, `jspdf`, `pptxgenjs`
+- **AI Integration Gateway:** Google Gemini API, OpenRouter API (ChatGPT), Groq API, Pollinations AI, Adobe API, Canva Connect API, Unsplash Photos API
+
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
-Make sure you have Node.js and npm installed on your machine.
+- **Node.js:** v18.0.0 or higher
+- **npm:** v9.0.0 or higher
+- **Docker Desktop:** (Optional, for containerized database & backend setup)
 
-### Installation & Setup
+---
 
-1. **Install dependencies:**
+### 🔑 Environment Setup
+
+1. Copy the template `.env.example` files in `frontend/` and `backend/`:
    ```bash
-   npm install
+   cp frontend/.env.example frontend/.env
+   cp backend/.env.example backend/.env
    ```
 
-2. **Environment Variables:**
-   Create a `.env` file in the root directory (`edsphere-app`) and configure the necessary API keys. Here are the required and optional variables:
-
+2. Open `frontend/.env` and `backend/.env` to configure your API keys:
    ```env
-   # ── Google Gemini AI (Used for Image Generation only) ──
-   # Get your key at: https://aistudio.google.com/app/apikey
-   GEMINI_API_KEY=your_gemini_api_key_here
+   # ── AI API Keys ──
+   GEMINI_API_KEY=your_gemini_api_key
+   OPENROUTER_API_KEY=your_openrouter_api_key
+   GROQ_API_KEY=your_groq_api_key
+   POLLINATIONS_API_KEY=your_pollinations_api_key
 
-   # ── Pollinations AI (Used for AI Image, Video, Audio, and Text generation) ──
-   # Get your key at: https://enter.pollinations.ai
-   POLLINATIONS_API_KEY=your_pollinations_api_key_here
-
-   # ── Groq AI (Used for ATS Checker, Text Polish, Resume Parser) ──
-   # Get your FREE key at: https://console.groq.com/keys
-   GROQ_API_KEY=your_groq_api_key_here
-
-   # ── Canva Connect API (Optional) ──
-   # Required for: Canva template fetching, brand kit sync
-   CANVA_API_KEY=your_canva_api_key_here
-   CANVA_APP_ID=your_canva_app_id_here
-   CANVA_APP_ORIGIN=your_canva_app_origin_here
-   CANVA_HMR_ENABLED=TRUE
-
-   # ── Unsplash Photos API ──
-   # Required for: Real photo search and backgrounds in Image Studio
-   UNSPLASH_ACCESS_KEY=your_unsplash_access_key_here
-
-   # ── Adobe API (Optional) ──
-   # Required for: Adobe Express Embed, Photoshop API, Adobe Stock
-   ADOBE_CLIENT_ID=your_adobe_client_id_here
-   ADOBE_CLIENT_SECRET=your_adobe_client_secret_here
-   ADOBE_ACCESS_TOKEN=your_adobe_access_token_here
-   ADOBE_ORG_ID=your_adobe_org_id_here
+   # ── Design & Asset APIs ──
+   UNSPLASH_ACCESS_KEY=your_unsplash_access_key
+   ADOBE_CLIENT_ID=your_adobe_client_id
+   CANVA_API_KEY=your_canva_api_key
 
    # ── App Config ──
    NEXT_PUBLIC_APP_URL=http://localhost:3000
-   NEXT_PUBLIC_APP_NAME=EdSphere
    ```
 
-3. **Run the Entire Stack:**
-   Ensure **Docker Desktop** is open and running on your Windows machine.
-   Once the Docker engine is running, execute the following command in the root `edsphere-app` directory:
+---
+
+### 💻 Running Locally (Development Mode)
+
+1. **Start the Backend Server:**
    ```bash
-   docker-compose up -d --build
+   cd backend
+   npm install
+   npm run dev
    ```
-   This single command will:
-   - Boot up PostgreSQL and Redis.
-   - Build and start the Express Backend (Port 4000).
-   - Build and start the Next.js Frontend (Port 3000).
+   *Backend runs on `http://localhost:4000`*
 
-4. **Initialize Database Schema (First Time Only):**
-   While the containers are running, navigate to the `database` folder to push your Prisma schema:
+2. **Start the Frontend App (in a new terminal):**
    ```bash
-   cd database
-   npx prisma db push
-   cd ..
+   cd frontend
+   npm install
+   npm run dev
    ```
+   *Frontend runs on `http://localhost:3000`*
 
-5. **Access the Application:**
-   - **Frontend:** [http://localhost:3000](http://localhost:3000)
-   - **Backend API:** [http://localhost:4000](http://localhost:4000)
+---
 
-### Manual Development Mode (Without Docker)
-If you prefer to run the Node.js servers manually instead of using Docker for the codebase:
-1. Run `docker-compose up -d postgres redis` (to only start the databases).
-2. Run `npm run dev` inside the `backend` folder.
-3. Run `npm run dev` inside the `frontend` folder.
+### 🐳 Running with Docker Compose
+
+Run the entire application stack (Frontend, Backend, MongoDB, Redis) with a single command:
+
+```bash
+docker-compose up -d --build
+```
+
+- **Frontend Application:** [http://localhost:3000](http://localhost:3000)
+- **Backend API:** [http://localhost:4000](http://localhost:4000)
+
+---
+
+## 🛡️ License
+
+Distributed under the MIT License. See `LICENSE` for more information.
