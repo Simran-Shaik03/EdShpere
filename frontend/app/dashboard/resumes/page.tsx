@@ -15,7 +15,8 @@ import CodeEditor from '@/components/shared/CodeEditor';
 import PreFlightAlert from '@/components/shared/PreFlightAlert';
 import ATSCheckerTab from '@/components/resumes/ATSCheckerTab';
 import { workspaceService, WorkspaceAssetPayload } from '@/services/workspaceService';
-import { Download } from 'lucide-react';
+import { Download, BookMarked, Loader2, LayoutTemplate, Edit3, Code2, Sparkles, TrendingUp, ShieldCheck } from 'lucide-react';
+import AssetLibrary, { saveToLibrary } from '@/components/shared/AssetLibrary';
 
 // ──────────────────────────────────────────────────────────────
 //  Demo Data
@@ -126,7 +127,7 @@ export default function ResumesPage() {
 
   const [resumeData, setResumeData] = useState<ResumeData>(DEFAULT_RESUME);
   const [jsonValue, setJsonValue] = useState(JSON.stringify(DEFAULT_RESUME, null, 2));
-  const [activeTab, setActiveTab] = useState<'templates' | 'edit' | 'json' | 'ai' | 'ats' | 'preflight'>('templates');
+  const [activeTab, setActiveTab] = useState<'templates' | 'edit' | 'json' | 'ai' | 'ats' | 'preflight' | 'library'>('templates');
   const [selectedTemplate, setSelectedTemplate] = useState<string>('classic-split');
   const [parsedImportData, setParsedImportData] = useState<ResumeData | null>(null);
   const [analysisSource, setAnalysisSource] = useState<'workspace' | 'uploaded'>('workspace');
@@ -136,8 +137,18 @@ export default function ResumesPage() {
   const [exporting, setExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
   const [aiTarget, setAiTarget] = useState(DEFAULT_RESUME.summary);
+  const [isSavingToLib, setIsSavingToLib] = useState(false);
+  const [libSaveMsg, setLibSaveMsg] = useState<string | null>(null);
 
-  const [leftPanelWidth, setLeftPanelWidth] = useState(296);
+  const handleSaveToLibrary = async () => {
+    setIsSavingToLib(true);
+    const result = await saveToLibrary('resume', `${resumeData.fullName} - ${resumeData.title || 'Resume'}`, resumeData);
+    setLibSaveMsg(result.success ? '✓ Saved to Library!' : `Error: ${result.error}`);
+    setIsSavingToLib(false);
+    setTimeout(() => setLibSaveMsg(null), 3000);
+  };
+
+  const [leftPanelWidth, setLeftPanelWidth] = useState(390);
   const [computedScale, setComputedScale] = useState(0.72);
 
   // ResizeObserver to dynamically update preview scale based on available space
@@ -240,12 +251,13 @@ export default function ResumesPage() {
   }, [updateField]);
 
   const TABS = [
-    { key: 'templates' as const, label: 'Templates' },
-    { key: 'edit' as const, label: 'Edit' },
-    { key: 'json' as const, label: '{ } JSON' },
-    { key: 'ai' as const, label: '✦ AI Polish' },
-    { key: 'ats' as const, label: '📈 ATS Checker' },
-    { key: 'preflight' as const, label: 'Review' },
+    { key: 'templates' as const, label: 'Templates', icon: <LayoutTemplate size={13} /> },
+    { key: 'edit' as const, label: 'Edit', icon: <Edit3 size={13} /> },
+    { key: 'json' as const, label: 'JSON', icon: <Code2 size={13} /> },
+    { key: 'ai' as const, label: 'AI Polish', icon: <Sparkles size={13} /> },
+    { key: 'ats' as const, label: 'ATS Checker', icon: <TrendingUp size={13} /> },
+    { key: 'preflight' as const, label: 'Review', icon: <ShieldCheck size={13} /> },
+    { key: 'library' as const, label: 'Library', icon: <BookMarked size={13} /> },
   ];
 
   const inputStyle = {
@@ -287,28 +299,52 @@ export default function ResumesPage() {
             Resume Builder
           </h1>
         </div>
-        <button
-          id="resume-export-pdf-btn"
-          onClick={handleExportPdf}
-          disabled={exporting}
-          title="Export PDF"
-          style={{
-            opacity: exporting ? 0.7 : 1,
-            cursor: exporting ? 'wait' : 'pointer',
-            backgroundColor: brand.colors.primary,
-            border: `1px solid ${brand.colors.primaryDark}`,
-            padding: '8px 10px',
-            borderRadius: 8,
-            color: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'all 0.2s ease',
-            boxShadow: 'var(--shadow-sm)'
-          }}
-        >
-          {exportSuccess ? <Download size={18} color="#A7F3D0" strokeWidth={2.5} /> : <Download size={18} strokeWidth={2.5} />}
-        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* Save to Library */}
+          <button
+            onClick={handleSaveToLibrary}
+            disabled={isSavingToLib}
+            title="Save to Library"
+            style={{
+              cursor: 'pointer',
+              backgroundColor: 'var(--brand-surface-elevated)',
+              border: '1px solid var(--brand-surface-border)',
+              padding: '8px 12px',
+              borderRadius: 8,
+              color: 'var(--brand-text-secondary)',
+              display: 'flex', alignItems: 'center', gap: 6,
+              fontSize: 12, fontWeight: 600,
+              transition: 'all 0.2s ease',
+            }}
+          >
+            {isSavingToLib ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <BookMarked size={14} />}
+            {libSaveMsg || 'Save'}
+          </button>
+
+          <button
+            id="resume-export-pdf-btn"
+            onClick={handleExportPdf}
+            disabled={exporting}
+            title="Export PDF"
+            style={{
+              opacity: exporting ? 0.7 : 1,
+              cursor: exporting ? 'wait' : 'pointer',
+              backgroundColor: brand.colors.primary,
+              border: `1px solid ${brand.colors.primaryDark}`,
+              padding: '8px 10px',
+              borderRadius: 8,
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'all 0.2s ease',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            {exportSuccess ? <Download size={18} color="#A7F3D0" strokeWidth={2.5} /> : <Download size={18} strokeWidth={2.5} />}
+          </button>
+        </div>
       </div>
 
       {/* ── Body ── */}
@@ -326,10 +362,12 @@ export default function ResumesPage() {
           <div
             style={{
               display: 'flex',
-              padding: '6px 8px',
-              gap: 4,
+              padding: '8px 10px',
+              gap: 5,
               borderBottom: '1px solid var(--brand-surface-border)',
               backgroundColor: 'var(--brand-background)',
+              overflowX: 'auto',
+              scrollbarWidth: 'none',
             }}
           >
             {TABS.map((tab) => {
@@ -339,22 +377,23 @@ export default function ResumesPage() {
                   key={tab.key}
                   id={`resume-tab-${tab.key}`}
                   onClick={() => setActiveTab(tab.key)}
+                  title={tab.label}
                   className={active ? 'pill-tab-active' : ''}
                   style={{
                     flex: 1,
                     padding: '8px 4px',
-                    fontSize: '11px',
-                    fontWeight: active ? 700 : 500,
-                    border: 'none',
+                    border: `1px solid ${active ? 'var(--brand-primary)35' : 'transparent'}`,
                     cursor: 'pointer',
-                    fontFamily: brand.typography.bodyFont,
                     borderRadius: 8,
                     backgroundColor: active ? 'var(--brand-surface-elevated)' : 'transparent',
                     color: active ? brand.colors.primaryDark : 'var(--brand-text-muted)',
-                    transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
                   }}
                 >
-                  {tab.label}
+                  {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 16 })}
                 </button>
               );
             })}
@@ -563,6 +602,17 @@ export default function ResumesPage() {
             )}
             {activeTab === 'preflight' && (
               <PreFlightAlert targetId="resume-canvas-inner" onProceed={handleExportPdf} autoRun={true} />
+            )}
+            {activeTab === 'library' && (
+              <AssetLibrary
+                assetType="resume"
+                emptyLabel="Save your first resume to see it here."
+                onLoad={(asset) => {
+                  setResumeData(asset.payload);
+                  setJsonValue(JSON.stringify(asset.payload, null, 2));
+                  setActiveTab('edit');
+                }}
+              />
             )}
           </div>
         </div>

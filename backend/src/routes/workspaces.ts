@@ -19,10 +19,14 @@ const authMiddleware = (req: any, res: any, next: any) => {
   }
 };
 
-// Get all assets for a user
+// Get all assets for a user, optionally filtered by assetType
 router.get('/', authMiddleware, async (req: any, res: any) => {
   try {
-    const assets = await WorkspaceAsset.find({ userId: req.user.id }).sort({ updatedAt: -1 });
+    const query: any = { userId: req.user.id };
+    if (req.query.type) {
+      query.assetType = req.query.type;
+    }
+    const assets = await WorkspaceAsset.find(query).sort({ updatedAt: -1 });
     res.json(assets);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch workspaces' });

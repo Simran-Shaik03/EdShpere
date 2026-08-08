@@ -84,12 +84,12 @@ export interface ResumeDefaults {
 }
 
 // ──────────────────────────────────────────────────────────────
-//  EdMentor — Warm Sand × Caramel × Ivory  (Academic / Prestige)
+//  Light — Warm Sand × Sage Green  (Light Theme)
 // ──────────────────────────────────────────────────────────────
 const edmentorBrand: BrandConfig = {
   id: 'edmentor',
-  displayName: 'EdMentor',
-  tagline: 'Empowering Academic Excellence',
+  displayName: 'Light',
+  tagline: 'Clean Light Design Theme',
   typography: {
     headingFont: "'Sora', sans-serif",
     bodyFont: "'Inter', sans-serif",
@@ -157,12 +157,12 @@ const edmentorBrand: BrandConfig = {
 };
 
 // ──────────────────────────────────────────────────────────────
-//  EdCompass — Dusty Rose × Taupe × Blush  (Bootcamp / Career)
+//  Dark — Deep Forest × Spruce  (Dark Theme)
 // ──────────────────────────────────────────────────────────────
 const edcompassBrand: BrandConfig = {
   id: 'edcompass',
-  displayName: 'EdCompass',
-  tagline: 'Navigate Your Career Path',
+  displayName: 'Dark',
+  tagline: 'Deep Forest Dark Theme',
   typography: {
     headingFont: "'Sora', sans-serif",
     bodyFont: "'Inter', sans-serif",

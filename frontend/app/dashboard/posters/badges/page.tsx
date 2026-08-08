@@ -3,7 +3,8 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useBrand } from '@/context/BrandContext';
 import BadgeCanvas, { BadgeData, BadgeShape, BadgeRank, BadgeCanvasRef } from '@/components/posters/BadgeCanvas';
-import { Download, Upload, Shield, Award, Star, CheckCircle, Zap, Cpu, Sparkles, GraduationCap, Flame, Code, ShieldCheck, Hexagon, Gem, Circle, Octagon } from 'lucide-react';
+import { Download, Upload, Shield, Award, Star, CheckCircle, Zap, Cpu, Sparkles, GraduationCap, Flame, Code, ShieldCheck, Hexagon, Gem, Circle, Octagon, BookMarked, Loader2, Edit3, Palette } from 'lucide-react';
+import AssetLibrary, { saveToLibrary } from '@/components/shared/AssetLibrary';
 
 const SHAPE_OPTIONS: { id: BadgeShape; label: string; icon: React.ReactNode }[] = [
   { id: 'hexagon', label: 'Hexagon', icon: <Hexagon size={16} /> },
@@ -31,14 +32,25 @@ const AVAILABLE_ICONS = [
 const TABS = [
   { key: 'form', label: 'Edit' },
   { key: 'style', label: 'Style' },
+  { key: 'library', label: 'Library' },
 ];
 
 export default function BadgesStudioPage() {
   const { brand } = useBrand();
   const badgeRef = useRef<BadgeCanvasRef>(null);
 
-  const [activeTab, setActiveTab] = useState<'form' | 'style'>('form');
+  const [activeTab, setActiveTab] = useState<'form' | 'style' | 'library'>('form');
   const [leftPanelWidth, setLeftPanelWidth] = useState(320);
+  const [isSavingToLib, setIsSavingToLib] = useState(false);
+  const [libSaveMsg, setLibSaveMsg] = useState<string | null>(null);
+
+  const handleSaveToLibrary = async () => {
+    setIsSavingToLib(true);
+    const result = await saveToLibrary('badge', badgeData.title || 'Untitled Badge', badgeData);
+    setLibSaveMsg(result.success ? '✓ Saved to Library!' : `Error: ${result.error}`);
+    setIsSavingToLib(false);
+    setTimeout(() => setLibSaveMsg(null), 3000);
+  };
 
   const startResizing = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -128,6 +140,27 @@ export default function BadgesStudioPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* Save to Library */}
+          <button
+            onClick={handleSaveToLibrary}
+            disabled={isSavingToLib}
+            title="Save to Library"
+            style={{
+              cursor: 'pointer',
+              backgroundColor: 'var(--brand-surface-elevated)',
+              border: '1px solid var(--brand-surface-border)',
+              padding: '8px 12px',
+              borderRadius: 8,
+              color: 'var(--brand-text-secondary)',
+              display: 'flex', alignItems: 'center', gap: 6,
+              fontSize: 12, fontWeight: 600,
+              transition: 'all 0.2s ease',
+            }}
+          >
+            {isSavingToLib ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <BookMarked size={14} />}
+            {libSaveMsg || 'Save'}
+          </button>
+
           {/* Download Image Icon Symbol */}
           <button
             id="badge-export-btn"
@@ -177,27 +210,32 @@ export default function BadgesStudioPage() {
               backgroundColor: 'var(--brand-background)',
             }}
           >
-            {TABS.map((tab) => {
+            {[
+              { key: 'form', label: 'Edit', icon: <Edit3 size={16} /> },
+              { key: 'style', label: 'Style', icon: <Palette size={16} /> },
+              { key: 'library', label: 'Library', icon: <BookMarked size={16} /> },
+            ].map((tab) => {
               const active = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key as any)}
+                  title={tab.label}
                   style={{
                     flex: 1,
                     padding: '8px 4px',
-                    fontSize: '11px',
-                    fontWeight: active ? 700 : 500,
                     border: 'none',
                     cursor: 'pointer',
-                    fontFamily: brand.typography.bodyFont,
                     borderRadius: 8,
                     backgroundColor: active ? 'var(--brand-surface-elevated)' : 'transparent',
                     color: active ? brand.colors.primaryDark : 'var(--brand-text-muted)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   }}
                 >
-                  {tab.label}
+                  {tab.icon}
                 </button>
               );
             })}
@@ -414,6 +452,28 @@ export default function BadgesStudioPage() {
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* LIBRARY TAB */}
+            {activeTab === 'library' && (
+              <AssetLibrary
+                assetType="badge"
+                emptyLabel="Save your first badge to see it here."
+                onLoad={(asset) => {
+                  setBadgeData(asset.payload);
+                  setActiveTab('form');
+                }}
+                renderThumbnail={(asset) => (
+                  <div style={{
+                    width: '100%', height: '100%',
+                    background: `linear-gradient(135deg, #D4AF3722, #D4AF3755)`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 18,
+                  }}>
+                    <Award size={22} color="#D4AF37" />
+                  </div>
+                )}
+              />
             )}
           </div>
         </aside>

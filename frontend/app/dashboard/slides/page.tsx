@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useBrand } from '@/context/BrandContext';
-import { FileText, Download, Wand2, Plus, GripVertical, Settings2, Upload, Loader2, Presentation, Save, Trash2, Edit3, Bookmark, Check } from 'lucide-react';
+import { FileText, Download, Wand2, Plus, GripVertical, Settings2, Upload, Loader2, Presentation, Save, Trash2, Edit3, Bookmark, Check, BookMarked } from 'lucide-react';
 import { slideService, SlidePresentation, SlideItem } from '@/services/slideService';
 import SlideCard from '@/components/slides/SlideCard';
 import pptxgen from 'pptxgenjs';
@@ -270,25 +270,28 @@ export default function SlideStudioPage() {
           <div style={{ display: 'flex', gap: 6, backgroundColor: 'var(--brand-background)', padding: 4, borderRadius: 8 }}>
             <button
               onClick={() => setActiveTab('create')}
+              title="Create Presentation"
               style={{
-                flex: 1, padding: '6px 12px', fontSize: 12, fontWeight: 600, borderRadius: 6, border: 'none', cursor: 'pointer',
+                flex: 1, padding: '8px 12px', borderRadius: 6, border: 'none', cursor: 'pointer',
                 backgroundColor: activeTab === 'create' ? 'var(--brand-surface)' : 'transparent',
                 color: activeTab === 'create' ? 'var(--brand-text-primary)' : 'var(--brand-text-muted)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
                 transition: 'all 0.2s'
               }}
             >
-              Create
+              <Wand2 size={16} />
             </button>
             <button
               onClick={() => setActiveTab('saved')}
+              title={`Library (${savedDecks.length})`}
               style={{
-                flex: 1, padding: '6px 12px', fontSize: 12, fontWeight: 600, borderRadius: 6, border: 'none', cursor: 'pointer',
+                flex: 1, padding: '8px 12px', borderRadius: 6, border: 'none', cursor: 'pointer',
                 backgroundColor: activeTab === 'saved' ? 'var(--brand-surface)' : 'transparent',
                 color: activeTab === 'saved' ? 'var(--brand-text-primary)' : 'var(--brand-text-muted)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'all 0.2s'
+                display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s'
               }}
             >
-              Saved ({savedDecks.length})
+              <BookMarked size={16} />
             </button>
           </div>
         </header>
@@ -382,19 +385,6 @@ export default function SlideStudioPage() {
                   </select>
                 </div>
               </div>
-            </div>
-
-            {/* API Key Fallback */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label className="label">Gemini API Key (Optional fallback)</label>
-              <input
-                type="password"
-                placeholder="sk-..."
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                className="select-input"
-              />
-              <span style={{ fontSize: 10, color: 'var(--brand-text-muted)' }}>Provide if standard quota is exhausted.</span>
             </div>
             
             {error && (

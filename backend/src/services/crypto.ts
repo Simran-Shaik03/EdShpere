@@ -40,3 +40,12 @@ export function decrypt(text: string): string {
   
   return decrypted1 + decrypted2;
 }
+
+/**
+ * Masks an API key for safe display: shows first 6 and last 4 chars only.
+ * e.g. "sk-abc1••••••••xyz9"
+ */
+export function maskKey(key: string): string {
+  if (!key || key.length < 10) return '••••••••';
+  return `${key.slice(0, 6)}••••••••${key.slice(-4)}`;
+}

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useState } from 'react';
 import { useBrand } from '@/context/BrandContext';
+import { Sparkles, CheckCircle2, AlertTriangle, XCircle, Loader2 } from 'lucide-react';
 
 // ──────────────────────────────────────────────────────────────
 //  Types
@@ -62,11 +63,19 @@ function ATSScoreGauge({ score, brand }: { score: number; brand: ReturnType<type
         className="text-xs"
         style={{ color: 'var(--brand-text-muted)', fontFamily: brand.typography.bodyFont }}
       >
-        {score >= 80
-          ? '✅ Excellent — Highly likely to pass automated screening'
-          : score >= 60
-          ? '⚠️ Good — May need additional keyword optimization'
-          : '❌ Needs Work — High risk of ATS rejection'}
+        {score >= 80 ? (
+          <span className="flex items-center gap-1.5" style={{ color: 'var(--brand-success)' }}>
+            <CheckCircle2 size={13} /> Excellent — Highly likely to pass automated screening
+          </span>
+        ) : score >= 60 ? (
+          <span className="flex items-center gap-1.5" style={{ color: 'var(--brand-warning)' }}>
+            <AlertTriangle size={13} /> Good — May need additional keyword optimization
+          </span>
+        ) : (
+          <span className="flex items-center gap-1.5" style={{ color: 'var(--brand-error)' }}>
+            <XCircle size={13} /> Needs Work — High risk of ATS rejection
+          </span>
+        )}
       </p>
     </div>
   );
@@ -365,10 +374,12 @@ export default function AIPolishConsole({ initialText = '', onAccept }: AIPolish
         >
           {loading ? (
             <span className="flex items-center justify-center gap-2">
-              <span className="animate-spin">⟳</span> AI Processing…
+              <Loader2 size={16} className="animate-spin" /> AI Processing…
             </span>
           ) : (
-            '✨ Polish with AI'
+            <span className="flex items-center justify-center gap-2">
+              <Sparkles size={16} /> Polish with AI
+            </span>
           )}
         </button>
 

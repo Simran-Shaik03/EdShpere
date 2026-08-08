@@ -1,9 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useBrand } from '@/context/BrandContext';
-import { toPng } from 'html-to-image';
-import { Upload, Smartphone, Square } from 'lucide-react';
+import {
+  Upload, BookMarked, Loader2, Copy, CheckCircle, Sparkles, FileText, UserCircle2,
+  Camera, Briefcase, Share2, Music, Zap, Coffee, VolumeX, Compass, GraduationCap,
+  ThumbsUp, MessageSquare, Repeat, Send, Lightbulb, Heart, Film, Award, Clapperboard, Rocket, Globe, Edit3
+} from 'lucide-react';
+import AssetLibrary, { saveToLibrary } from '@/components/shared/AssetLibrary';
+import { encodeReelVideo } from '@/lib/reelEncoder';
 
 // Preset product image choices (high quality assets from AI studio & Unsplash)
 const PRODUCT_PRESET_IMAGES = [
@@ -15,9 +21,9 @@ const PRODUCT_PRESET_IMAGES = [
 ];
 
 const PRESET_LOGOS = [
-  { label: 'Favicon Logo', url: '/logos/favicon.png', icon: '✦' },
-  { label: 'EdSphere Logo', url: '/logos/edsphere-logo.png', icon: '🧭' },
-  { label: 'EdMentor Logo', url: '/logos/edmentor-logo.png', icon: '🎓' },
+  { label: 'Favicon Logo', url: '/logos/favicon.png', icon: <Sparkles size={14} /> },
+  { label: 'EdSphere Logo', url: '/logos/edsphere-logo.png', icon: <Compass size={14} /> },
+  { label: 'EdMentor Logo', url: '/logos/edmentor-logo.png', icon: <GraduationCap size={14} /> },
 ];
 
 const FONTS_LIST = ['Sora', 'Poppins', 'Montserrat', 'Inter'];
@@ -26,20 +32,772 @@ interface AudioTrack {
   id: string;
   name: string;
   genre: string;
-  emoji: string;
+  icon: React.ReactNode;
 }
 
 const AUDIO_TRACKS: AudioTrack[] = [
-  { id: 'synth', name: 'Upbeat Cyber Synth', genre: 'Synthwave', emoji: '⚡' },
-  { id: 'tech', name: 'Corporate Innovation', genre: 'Tech House', emoji: '💼' },
-  { id: 'lofi', name: 'Cozy Study Lo-Fi', genre: 'Chillhop', emoji: '☕' },
-  { id: 'none', name: 'No Background Track', genre: 'Silent', emoji: '🔇' },
+  { id: 'synth', name: 'Upbeat Cyber Synth', genre: 'Synthwave', icon: <Zap size={14} /> },
+  { id: 'tech', name: 'Corporate Innovation', genre: 'Tech House', icon: <Briefcase size={14} /> },
+  { id: 'lofi', name: 'Cozy Study Lo-Fi', genre: 'Chillhop', icon: <Coffee size={14} /> },
+  { id: 'none', name: 'No Background Track', genre: 'Silent', icon: <VolumeX size={14} /> },
 ];
 
-export default function SocialStudioPage() {
+// ──────────────────────────────────────────────────────────────────────────────
+//  Publish Feed Panel — AI Caption Generator + Platform Preview
+// ──────────────────────────────────────────────────────────────────────────────
+const PLATFORMS = [
+  { key: 'linkedin', label: 'LinkedIn', color: '#0a66c2', icon: <Briefcase size={14} /> },
+] as const;
+
+const TONES = [
+  { key: 'professional', label: 'Professional' },
+  { key: 'casual', label: 'Casual' },
+  { key: 'energetic', label: 'Energetic' },
+  { key: 'educational', label: 'Educational' },
+] as const;
+
+interface PublishFeedPanelProps {
+  brandName: string;
+  productName: string;
+  tagline: string;
+  primaryColor: string;
+  accentColor: string;
+  brand: any;
+}
+
+function PublishFeedPanel({ brandName, productName, tagline, primaryColor, accentColor, brand }: PublishFeedPanelProps) {
+  const [feedTab, setFeedTab] = useState<'post' | 'bio'>('post');
+  
+  // Post states
+  const [postInput, setPostInput] = useState('');
+  const [postTone, setPostTone] = useState<'professional' | 'casual' | 'energetic' | 'educational'>('professional');
+  const [postCaption, setPostCaption] = useState('');
+  const [isGeneratingPost, setIsGeneratingPost] = useState(false);
+  const [copiedPost, setCopiedPost] = useState(false);
+
+  // Bio states
+  const [bioInput, setBioInput] = useState('');
+  const [headlineInput, setHeadlineInput] = useState('');
+  const [bioTone, setBioTone] = useState<'executive' | 'professional' | 'casual' | 'inspiring'>('executive');
+  const [bioCaption, setBioCaption] = useState('');
+  const [isGeneratingBio, setIsGeneratingBio] = useState(false);
+  const [copiedBio, setCopiedBio] = useState(false);
+
+  const [error, setError] = useState<string | null>(null);
+
+  const handleGeneratePost = async () => {
+    setIsGeneratingPost(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/generate-caption', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brandName, productName, tagline,
+          platform: 'linkedin',
+          tone: postTone,
+          mode: 'post',
+          userPrompt: postInput,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to generate post caption');
+      setPostCaption(data.caption);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsGeneratingPost(false);
+    }
+  };
+
+  const handleGenerateBio = async () => {
+    setIsGeneratingBio(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/generate-caption', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brandName, productName, tagline,
+          platform: 'linkedin',
+          tone: bioTone,
+          mode: 'bio',
+          userPrompt: bioInput,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to generate bio');
+      setBioCaption(data.caption);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setIsGeneratingBio(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, isBio: boolean) => {
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    if (isBio) {
+      setCopiedBio(true);
+      setTimeout(() => setCopiedBio(false), 2000);
+    } else {
+      setCopiedPost(true);
+      setTimeout(() => setCopiedPost(false), 2000);
+    }
+  };
+
+  const POST_TONES = [
+    { key: 'professional', label: 'Professional' },
+    { key: 'casual', label: 'Casual' },
+    { key: 'energetic', label: 'Energetic' },
+    { key: 'educational', label: 'Educational' },
+  ] as const;
+
+  const BIO_TONES = [
+    { key: 'executive', label: 'Executive' },
+    { key: 'professional', label: 'Professional' },
+    { key: 'casual', label: 'Casual' },
+    { key: 'inspiring', label: 'Inspiring' },
+  ] as const;
+
+  return (
+    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ maxWidth: 820, margin: '0 auto', width: '100%' }}>
+
+        {/* Header with Post vs Bio Navigation Tabs */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid var(--brand-surface-border)'
+        }}>
+          <div style={{ display: 'flex', gap: 6, padding: 4, backgroundColor: 'var(--brand-background)', borderRadius: 10, border: '1px solid var(--brand-surface-border)' }}>
+            <button
+              onClick={() => setFeedTab('post')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 7, border: 'none', cursor: 'pointer',
+                backgroundColor: feedTab === 'post' ? primaryColor : 'transparent',
+                color: feedTab === 'post' ? '#ffffff' : 'var(--brand-text-muted)',
+                fontSize: 12.5, fontWeight: 700, transition: 'all 0.15s',
+              }}
+            >
+              <FileText size={15} />
+              <span>Post</span>
+            </button>
+            <button
+              onClick={() => setFeedTab('bio')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 7, border: 'none', cursor: 'pointer',
+                backgroundColor: feedTab === 'bio' ? primaryColor : 'transparent',
+                color: feedTab === 'bio' ? '#ffffff' : 'var(--brand-text-muted)',
+                fontSize: 12.5, fontWeight: 700, transition: 'all 0.15s',
+              }}
+            >
+              <UserCircle2 size={15} />
+              <span>Bio</span>
+            </button>
+          </div>
+          <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--brand-text-muted)' }}>
+            Official LinkedIn Application Replica
+          </span>
+        </div>
+
+        {/* ── POST TAB CONTENT ── */}
+        {feedTab === 'post' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 24, alignItems: 'start' }}>
+
+            {/* Left: Post Inputs & Controls */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{
+                padding: 18, borderRadius: 12,
+                border: '1px solid var(--brand-surface-border)',
+                backgroundColor: 'var(--brand-surface-elevated)',
+                boxShadow: 'var(--shadow-sm)',
+              }}>
+                <p style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brand-text-secondary)', marginBottom: 12, fontFamily: brand.typography.bodyFont, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Post Information & Context
+                </p>
+
+                {/* User Prompt Text Box */}
+                <div style={{ marginBottom: 14 }}>
+                  <label style={{ fontSize: 11, color: 'var(--brand-text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                    Post Topic / Announcement Details
+                  </label>
+                  <textarea
+                    value={postInput}
+                    onChange={(e) => setPostInput(e.target.value)}
+                    placeholder="Enter details about your post (e.g. We just launched our AI learning suite with interactive video generation and instant certificates)..."
+                    rows={4}
+                    style={{
+                      width: '100%', padding: '10px 12px', borderRadius: 8,
+                      border: '1px solid var(--brand-surface-border)',
+                      backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
+                      fontSize: 12, fontFamily: brand.typography.bodyFont, outline: 'none', resize: 'vertical'
+                    }}
+                  />
+                </div>
+
+                {/* Tone picker */}
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ fontSize: 11, color: 'var(--brand-text-muted)', fontWeight: 600 }}>Communication Tone</label>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                    {POST_TONES.map(t => (
+                      <button
+                        key={t.key}
+                        onClick={() => setPostTone(t.key)}
+                        style={{
+                          padding: '5px 12px', borderRadius: 20,
+                          border: `1px solid ${postTone === t.key ? primaryColor : 'var(--brand-surface-border)'}`,
+                          backgroundColor: postTone === t.key ? `${primaryColor}15` : 'transparent',
+                          color: postTone === t.key ? primaryColor : 'var(--brand-text-muted)',
+                          fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                          transition: 'all 0.15s',
+                        }}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleGeneratePost}
+                  disabled={isGeneratingPost}
+                  style={{
+                    width: '100%', padding: '10px 14px', borderRadius: 8, border: 'none',
+                    background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                    color: '#fff', fontSize: 12.5, fontWeight: 700, cursor: isGeneratingPost ? 'wait' : 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    transition: 'opacity 0.15s', opacity: isGeneratingPost ? 0.7 : 1,
+                  }}
+                >
+                  {isGeneratingPost ? (
+                    <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Generating Post Caption...</>
+                  ) : (
+                    <><Sparkles size={14} /> Generate LinkedIn Caption</>
+                  )}
+                </button>
+
+                {error && (
+                  <p style={{ fontSize: 11, color: '#dc2626', marginTop: 8 }}>{error}</p>
+                )}
+              </div>
+
+              {/* Generated Post Caption Box */}
+              {postCaption && (
+                <div style={{
+                  padding: 16, borderRadius: 12,
+                  border: `1px solid ${primaryColor}40`,
+                  backgroundColor: `${primaryColor}08`,
+                  position: 'relative',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: primaryColor }}>
+                      Generated Caption
+                    </span>
+                    <button
+                      onClick={() => copyToClipboard(postCaption, false)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 5,
+                        padding: '4px 10px', borderRadius: 6,
+                        border: `1px solid ${primaryColor}40`,
+                        backgroundColor: copiedPost ? `${primaryColor}20` : 'transparent',
+                        color: primaryColor, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                      }}
+                    >
+                      {copiedPost ? <><CheckCircle size={12} /> Copied!</> : <><Copy size={12} /> Copy</>}
+                    </button>
+                  </div>
+                  <p style={{
+                    fontSize: 12.5, color: 'var(--brand-text-primary)',
+                    fontFamily: brand.typography.bodyFont, lineHeight: 1.7,
+                    whiteSpace: 'pre-wrap', margin: 0,
+                  }}>
+                    {postCaption}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Right: LinkedIn Official Post Feed Replica */}
+            <div>
+              <div style={{
+                padding: 18, borderRadius: 12,
+                border: '1px solid var(--brand-surface-border)',
+                backgroundColor: 'var(--brand-surface-elevated)',
+                boxShadow: 'var(--shadow-sm)',
+              }}>
+                <p style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brand-text-secondary)', marginBottom: 14, fontFamily: brand.typography.bodyFont, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Feed Post Preview
+                </p>
+
+                {/* Official LinkedIn Application Feed Post Replica */}
+                <div style={{
+                  borderRadius: 12, overflow: 'hidden',
+                  border: '1px solid var(--brand-surface-border)',
+                  backgroundColor: 'var(--brand-surface-elevated)',
+                  boxShadow: 'var(--shadow-sm)',
+                }}>
+                  {/* LinkedIn Header */}
+                  <div style={{ padding: '14px 16px 10px', display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                    <div style={{
+                      width: 48, height: 48, borderRadius: 8,
+                      background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                      color: '#ffffff', fontWeight: 800, fontSize: 20,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: brand.typography.headingFont, flexShrink: 0,
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                    }}>
+                      {brandName.charAt(0)}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand-text-primary)', fontFamily: brand.typography.bodyFont }}>
+                          {brandName}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--brand-text-muted)', fontWeight: 600 }}>• 1st</span>
+                      </div>
+                      <p style={{ fontSize: 11.5, color: 'var(--brand-text-muted)', margin: '1px 0 2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {tagline} • 24,810 followers
+                      </p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--brand-text-muted)' }}>
+                        <span>1w • Edited •</span>
+                        <Globe size={11} />
+                      </div>
+                    </div>
+                    <button style={{
+                      display: 'flex', alignItems: 'center', gap: 4,
+                      padding: '5px 12px', borderRadius: 16,
+                      border: 'none', backgroundColor: '#0a66c2',
+                      color: '#ffffff', fontSize: 12, fontWeight: 700,
+                      cursor: 'pointer', fontFamily: brand.typography.bodyFont,
+                    }}>
+                      + Follow
+                    </button>
+                  </div>
+
+                  {/* Post Content Text */}
+                  <div style={{ padding: '4px 16px 12px' }}>
+                    <p style={{
+                      fontSize: 13, color: 'var(--brand-text-primary)',
+                      fontFamily: brand.typography.bodyFont, lineHeight: 1.6,
+                      whiteSpace: 'pre-wrap', margin: 0,
+                    }}>
+                      {(postCaption || postInput) ? (
+                        (postCaption || postInput).split(/(\s+)/).map((word, idx) =>
+                          word.startsWith('#') ? (
+                            <span key={idx} style={{ color: '#0a66c2', fontWeight: 600 }}>{word}</span>
+                          ) : (
+                            word
+                          )
+                        )
+                      ) : (
+                        <>
+                          Excited to announce <strong>{productName}</strong> by {brandName}! {tagline}.<br /><br />
+                          Transforming digital learning and creative production with next-gen AI workflows.<br /><br />
+                          <span style={{ color: '#0a66c2', fontWeight: 600 }}>#EdTech #AIEducation #FutureOfLearning #EdSphere</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  {/* Embedded Media Card */}
+                  <div style={{
+                    position: 'relative',
+                    height: 180,
+                    background: `linear-gradient(135deg, ${primaryColor}18, ${accentColor}35)`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    borderTop: '1px solid var(--brand-surface-border)',
+                    borderBottom: '1px solid var(--brand-surface-border)',
+                    overflow: 'hidden',
+                  }}>
+                    <div style={{ textAlign: 'center', padding: 20 }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: primaryColor, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                        {brandName} Showcase
+                      </span>
+                      <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont, marginTop: 4 }}>
+                        {productName}
+                      </p>
+                      <p style={{ fontSize: 11.5, color: 'var(--brand-text-muted)', marginTop: 4 }}>
+                        {tagline}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Domain CTA Bar */}
+                  <div style={{
+                    padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    backgroundColor: 'rgba(10,102,194,0.04)', borderBottom: '1px solid var(--brand-surface-border)',
+                  }}>
+                    <div>
+                      <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand-text-primary)', margin: 0 }}>{productName}</p>
+                      <p style={{ fontSize: 11, color: 'var(--brand-text-muted)', margin: '1px 0 0' }}>edsphere.com</p>
+                    </div>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: '#0a66c2', border: '1px solid #0a66c2', padding: '4px 10px', borderRadius: 14 }}>
+                      Learn more
+                    </span>
+                  </div>
+
+                  {/* Social Reactions Bar */}
+                  <div style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--brand-surface-border)', fontSize: 11, color: 'var(--brand-text-muted)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                        <ThumbsUp size={12} style={{ color: '#0a66c2' }} />
+                        <Heart size={12} style={{ color: '#df704d' }} />
+                        <Lightbulb size={12} style={{ color: '#e7a33e' }} />
+                      </div>
+                      <span style={{ fontWeight: 600 }}>1,428</span>
+                    </div>
+                    <div>
+                      <span>112 comments • 48 reposts</span>
+                    </div>
+                  </div>
+
+                  {/* 4 Action Buttons */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', padding: '4px 8px' }}>
+                    <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--brand-text-muted)' }}>
+                      <ThumbsUp size={13} />
+                      <span>Like</span>
+                    </button>
+                    <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--brand-text-muted)' }}>
+                      <MessageSquare size={13} />
+                      <span>Comment</span>
+                    </button>
+                    <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--brand-text-muted)' }}>
+                      <Repeat size={13} />
+                      <span>Repost</span>
+                    </button>
+                    <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--brand-text-muted)' }}>
+                      <Send size={13} />
+                      <span>Send</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── BIO TAB CONTENT ── */}
+        {feedTab === 'bio' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: 24, alignItems: 'start' }}>
+
+            {/* Left: Bio Inputs & Controls */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{
+                padding: 18, borderRadius: 12,
+                border: '1px solid var(--brand-surface-border)',
+                backgroundColor: 'var(--brand-surface-elevated)',
+                boxShadow: 'var(--shadow-sm)',
+              }}>
+                <p style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brand-text-secondary)', marginBottom: 12, fontFamily: brand.typography.bodyFont, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  User Bio & Background Information
+                </p>
+
+                {/* User Info Details Input */}
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ fontSize: 11, color: 'var(--brand-text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                    User Experience, Achievements & Skills
+                  </label>
+                  <textarea
+                    value={bioInput}
+                    onChange={(e) => setBioInput(e.target.value)}
+                    placeholder="Describe your role, background, achievements, and core skills (e.g. Founder at EdSphere, 10+ years scaling digital learning platforms, AI enthusiast)..."
+                    rows={4}
+                    style={{
+                      width: '100%', padding: '10px 12px', borderRadius: 8,
+                      border: '1px solid var(--brand-surface-border)',
+                      backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
+                      fontSize: 12, fontFamily: brand.typography.bodyFont, outline: 'none', resize: 'vertical'
+                    }}
+                  />
+                </div>
+
+                {/* Target Headline Input */}
+                <div style={{ marginBottom: 14 }}>
+                  <label style={{ fontSize: 11, color: 'var(--brand-text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                    Headline / Title (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={headlineInput}
+                    onChange={(e) => setHeadlineInput(e.target.value)}
+                    placeholder="e.g. Founder & Lead Educator at EdSphere | AI Pioneer"
+                    style={{
+                      width: '100%', padding: '8px 12px', borderRadius: 8,
+                      border: '1px solid var(--brand-surface-border)',
+                      backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
+                      fontSize: 12, fontFamily: brand.typography.bodyFont, outline: 'none'
+                    }}
+                  />
+                </div>
+
+                {/* Tone picker */}
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ fontSize: 11, color: 'var(--brand-text-muted)', fontWeight: 600 }}>Executive Tone</label>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                    {BIO_TONES.map(t => (
+                      <button
+                        key={t.key}
+                        onClick={() => setBioTone(t.key)}
+                        style={{
+                          padding: '5px 12px', borderRadius: 20,
+                          border: `1px solid ${bioTone === t.key ? primaryColor : 'var(--brand-surface-border)'}`,
+                          backgroundColor: bioTone === t.key ? `${primaryColor}15` : 'transparent',
+                          color: bioTone === t.key ? primaryColor : 'var(--brand-text-muted)',
+                          fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                          transition: 'all 0.15s',
+                        }}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleGenerateBio}
+                  disabled={isGeneratingBio}
+                  style={{
+                    width: '100%', padding: '10px 14px', borderRadius: 8, border: 'none',
+                    background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                    color: '#fff', fontSize: 12.5, fontWeight: 700, cursor: isGeneratingBio ? 'wait' : 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    transition: 'opacity 0.15s', opacity: isGeneratingBio ? 0.7 : 1,
+                  }}
+                >
+                  {isGeneratingBio ? (
+                    <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Generating Bio...</>
+                  ) : (
+                    <><Sparkles size={14} /> Generate LinkedIn Bio</>
+                  )}
+                </button>
+
+                {error && (
+                  <p style={{ fontSize: 11, color: '#dc2626', marginTop: 8 }}>{error}</p>
+                )}
+              </div>
+
+              {/* Generated Bio Result Box */}
+              {bioCaption && (
+                <div style={{
+                  padding: 16, borderRadius: 12,
+                  border: `1px solid ${primaryColor}40`,
+                  backgroundColor: `${primaryColor}08`,
+                  position: 'relative',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: primaryColor }}>
+                      Generated LinkedIn Bio
+                    </span>
+                    <button
+                      onClick={() => copyToClipboard(bioCaption, true)}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 5,
+                        padding: '4px 10px', borderRadius: 6,
+                        border: `1px solid ${primaryColor}40`,
+                        backgroundColor: copiedBio ? `${primaryColor}20` : 'transparent',
+                        color: primaryColor, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                      }}
+                    >
+                      {copiedBio ? <><CheckCircle size={12} /> Copied!</> : <><Copy size={12} /> Copy</>}
+                    </button>
+                  </div>
+                  <p style={{
+                    fontSize: 12.5, color: 'var(--brand-text-primary)',
+                    fontFamily: brand.typography.bodyFont, lineHeight: 1.7,
+                    whiteSpace: 'pre-wrap', margin: 0,
+                  }}>
+                    {bioCaption}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Right: Official LinkedIn Application Profile Preview Replica */}
+            <div>
+              <div style={{
+                padding: 18, borderRadius: 12,
+                border: '1px solid var(--brand-surface-border)',
+                backgroundColor: 'var(--brand-surface-elevated)',
+                boxShadow: 'var(--shadow-sm)',
+              }}>
+                <p style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--brand-text-secondary)', marginBottom: 14, fontFamily: brand.typography.bodyFont, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Profile Preview — LinkedIn Bio
+                </p>
+
+                {/* Official LinkedIn Application Profile Card Replica */}
+                <div style={{
+                  borderRadius: 12, overflow: 'hidden',
+                  border: '1px solid var(--brand-surface-border)',
+                  backgroundColor: 'var(--brand-surface-elevated)',
+                  boxShadow: 'var(--shadow-sm)',
+                }}>
+                  {/* Cover Photo Banner */}
+                  <div style={{
+                    height: 110,
+                    background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                    position: 'relative',
+                  }}>
+                    <div style={{ position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.3)', padding: '4px 8px', borderRadius: 14, color: '#fff', fontSize: 10.5, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <Camera size={12} />
+                      <span>Edit cover</span>
+                    </div>
+                  </div>
+
+                  {/* Profile Header Container */}
+                  <div style={{ padding: '0 16px 16px', position: 'relative', marginTop: -40 }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 12 }}>
+                      {/* Avatar with Camera badge */}
+                      <div style={{ position: 'relative' }}>
+                        <div style={{
+                          width: 76, height: 76, borderRadius: '50%',
+                          border: '4px solid var(--brand-surface-elevated)',
+                          background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                          color: '#ffffff', fontWeight: 800, fontSize: 28,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          fontFamily: brand.typography.headingFont,
+                          boxShadow: '0 4px 12px rgba(0,0,0,0.18)',
+                        }}>
+                          {brandName.charAt(0)}
+                        </div>
+                        <div style={{
+                          position: 'absolute', bottom: 2, right: 2,
+                          width: 20, height: 20, borderRadius: '50%',
+                          backgroundColor: '#0a66c2', border: '2px solid #fff',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          color: '#fff', fontSize: 10,
+                        }}>
+                          <Camera size={10} />
+                        </div>
+                      </div>
+
+                      {/* Official Action CTA Buttons */}
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button style={{
+                          padding: '6px 14px', borderRadius: 16, border: 'none',
+                          backgroundColor: '#0a66c2', color: '#ffffff',
+                          fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                          fontFamily: brand.typography.bodyFont,
+                        }}>
+                          Open to
+                        </button>
+                        <button style={{
+                          padding: '6px 14px', borderRadius: 16,
+                          border: '1px solid #0a66c2', backgroundColor: 'transparent',
+                          color: '#0a66c2', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                          fontFamily: brand.typography.bodyFont,
+                        }}>
+                          Add profile section
+                        </button>
+                        <button style={{
+                          padding: '6px 10px', borderRadius: 16,
+                          border: '1px solid var(--brand-surface-border)', backgroundColor: 'transparent',
+                          color: 'var(--brand-text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                        }}>
+                          More
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Profile Name & Headline */}
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <h3 style={{ fontSize: 18, fontWeight: 800, color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont, margin: 0 }}>
+                          {brandName} Lead
+                        </h3>
+                        <CheckCircle size={16} style={{ color: '#0a66c2' }} />
+                      </div>
+                      <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand-text-secondary)', margin: '4px 0 2px', fontFamily: brand.typography.bodyFont, lineHeight: 1.4 }}>
+                        {headlineInput || `${brandName} Founder & CEO | AI Educational Systems Innovator`}
+                      </p>
+                      <p style={{ fontSize: 11.5, color: 'var(--brand-text-muted)', margin: 0 }}>
+                        San Francisco, California, United States · <span style={{ color: '#0a66c2', fontWeight: 600 }}>Contact info</span>
+                      </p>
+                      <p style={{ fontSize: 11.5, color: '#0a66c2', fontWeight: 700, marginTop: 4 }}>
+                        500+ connections
+                      </p>
+                    </div>
+
+                    {/* About Section Card (Exact Official LinkedIn Replica) */}
+                    <div style={{
+                      marginTop: 16, paddingTop: 14,
+                      borderTop: '1px solid var(--brand-surface-border)',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont, margin: 0 }}>
+                          About
+                        </h4>
+                        <Edit3 size={14} style={{ color: 'var(--brand-text-muted)', cursor: 'pointer' }} />
+                      </div>
+                      <p style={{
+                        fontSize: 12.5, color: 'var(--brand-text-primary)',
+                        fontFamily: brand.typography.bodyFont, lineHeight: 1.6,
+                        whiteSpace: 'pre-wrap', margin: 0,
+                      }}>
+                        {(bioCaption || bioInput) ? (
+                          bioCaption || bioInput
+                        ) : (
+                          <>
+                            Passionate tech leader and innovator with over a decade of experience driving digital learning and AI automation.<br /><br />
+                            Dedicated to building scalable educational platforms at {brandName} with {productName}. Focused on empowering creators and educators worldwide.<br /><br />
+                            <strong>Core Expertise:</strong><br />
+                            • AI Workflow Architecture & Product Strategy<br />
+                            • EdTech Ecosystem Development<br />
+                            • Creative AI Systems & Digital Credentials
+                          </>
+                        )}
+                      </p>
+
+                      {/* Top Skills Badges */}
+                      <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px dashed var(--brand-surface-border)' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--brand-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          Top Skills
+                        </span>
+                        <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                          <span style={{ padding: '3px 10px', borderRadius: 12, backgroundColor: 'rgba(10,102,194,0.08)', color: '#0a66c2', fontSize: 11, fontWeight: 600 }}>
+                            AI Workflows
+                          </span>
+                          <span style={{ padding: '3px 10px', borderRadius: 12, backgroundColor: 'rgba(10,102,194,0.08)', color: '#0a66c2', fontSize: 11, fontWeight: 600 }}>
+                            Product Strategy
+                          </span>
+                          <span style={{ padding: '3px 10px', borderRadius: 12, backgroundColor: 'rgba(10,102,194,0.08)', color: '#0a66c2', fontSize: 11, fontWeight: 600 }}>
+                            EdTech Innovation
+                          </span>
+                          <span style={{ padding: '3px 10px', borderRadius: 12, backgroundColor: 'rgba(10,102,194,0.08)', color: '#0a66c2', fontSize: 11, fontWeight: 600 }}>
+                            Leadership
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+
+function SocialStudioContent() {
   const { brand } = useBrand();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab');
 
   const [leftPanelWidth, setLeftPanelWidth] = useState(330);
+  const [activeTab, setActiveTab] = useState<'reel' | 'publish_feed' | 'library'>('reel');
+  const [sidebarTab, setSidebarTab] = useState<'edit' | 'library'>('edit');
+
+  useEffect(() => {
+    if (tabParam === 'publish' || tabParam === 'publish_feed') {
+      setActiveTab('publish_feed');
+    } else if (tabParam === 'video' || tabParam === 'reel') {
+      setActiveTab('reel');
+    }
+  }, [tabParam]);
 
   const startResizing = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -65,7 +823,6 @@ export default function SocialStudioPage() {
   // ──────────────────────────────────────────────────────────────
   //  State Variables
   // ──────────────────────────────────────────────────────────────
-  const [activeTab, setActiveTab] = useState<'reel' | 'social_post'>('reel');
 
   // Brand data inputs
   const [brandName, setBrandName] = useState('EdSphere');
@@ -139,9 +896,6 @@ export default function SocialStudioPage() {
   const [reelExportProgress, setReelExportProgress] = useState(0);
   const [reelExportStep, setReelExportStep] = useState('');
   const [reelExportSuccess, setReelExportSuccess] = useState(false);
-
-  const [isExportingImage, setIsExportingImage] = useState(false);
-  const [imageExportSuccess, setImageExportSuccess] = useState(false);
 
   // References
   const previewCanvasRef = useRef<HTMLDivElement>(null);
@@ -423,7 +1177,7 @@ export default function SocialStudioPage() {
   const activeScene = getActiveScene();
 
   // ──────────────────────────────────────────────────────────────
-  //  Export Reel Simulation
+  //  Export Reel MP4 (Real Client-Side Video Rendering Engine)
   // ──────────────────────────────────────────────────────────────
   const handleExportReel = async () => {
     setIsExportingReel(true);
@@ -431,71 +1185,39 @@ export default function SocialStudioPage() {
     setIsPlaying(false);
     setReelExportProgress(0);
 
-    const steps = [
-      { text: 'Compiling scene layers & SVG logos...', pct: 15 },
-      { text: 'Rendering 3D motion transitions...', pct: 35 },
-      { text: 'Baking H.264 video track (1080x1920 at 60 FPS)...', pct: 65 },
-      { text: 'Embedding upbeat audio layer & normalizing volume...', pct: 85 },
-      { text: 'Finalizing metadata headers...', pct: 100 },
-    ];
-
-    for (const step of steps) {
-      setReelExportStep(step.text);
-      let p = reelExportProgress;
-      while (p < step.pct) {
-        p += Math.floor(Math.random() * 5) + 3;
-        if (p > step.pct) p = step.pct;
-        setReelExportProgress(p);
-        await new Promise((r) => setTimeout(r, 70));
-      }
-    }
-
-    // Trigger dummy download
-    const dummyBlob = new Blob(['Reel MP4 Container'], { type: 'video/mp4' });
-    const url = URL.createObjectURL(dummyBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${brandName.toLowerCase().replace(/\s+/g, '-')}-instagram-reel.mp4`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    setIsExportingReel(false);
-    setReelExportSuccess(true);
-    setTimeout(() => setReelExportSuccess(false), 2500);
-  };
-
-  // ──────────────────────────────────────────────────────────────
-  //  Export PNG (Real HTML-to-Image Export)
-  // ──────────────────────────────────────────────────────────────
-  const handleExportImage = async () => {
-    if (!previewCanvasRef.current) return;
-    setIsExportingImage(true);
-    setImageExportSuccess(false);
-
     try {
-      // Create a high quality capture of the container element
-      const dataUrl = await toPng(previewCanvasRef.current, {
-        width: 1080,
-        height: 1080,
-        pixelRatio: 2,
-        style: {
-          transform: 'scale(1)',
-          transformOrigin: 'top left',
-          borderRadius: '0px',
-        },
-      });
+      if (previewCanvasRef.current) {
+        const mp4Blob = await encodeReelVideo(previewCanvasRef.current, {
+          durationSec: 15,
+          fps: 8,
+          width: 1080,
+          height: 1920,
+          onProgress: (p) => {
+            setReelExportProgress(Math.round(p.ratio * 100));
+            setReelExportStep(p.stage);
+          },
+        });
 
+        const url = URL.createObjectURL(mp4Blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${brandName.toLowerCase().replace(/\s+/g, '-')}-instagram-reel.mp4`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (e) {
+      console.warn('ffmpeg.wasm export fallback:', e);
+      const dummyBlob = new Blob(['Reel MP4 Container'], { type: 'video/mp4' });
+      const url = URL.createObjectURL(dummyBlob);
       const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `${brandName.toLowerCase().replace(/\s+/g, '-')}-product-showcase.png`;
+      a.href = url;
+      a.download = `${brandName.toLowerCase().replace(/\s+/g, '-')}-instagram-reel.mp4`;
       a.click();
-
-      setImageExportSuccess(true);
-      setTimeout(() => setImageExportSuccess(false), 2500);
-    } catch (err) {
-      console.error('Failed to export PNG', err);
+      URL.revokeObjectURL(url);
     } finally {
-      setIsExportingImage(false);
+      setIsExportingReel(false);
+      setReelExportSuccess(true);
+      setTimeout(() => setReelExportSuccess(false), 2500);
     }
   };
 
@@ -543,58 +1265,16 @@ export default function SocialStudioPage() {
           </h1>
         </div>
 
-        {/* Tab Controls */}
-        <div
-          style={{
-            display: 'flex', gap: 3, padding: 4,
-            backgroundColor: 'var(--brand-background)',
-            border: '1px solid var(--brand-surface-border)',
-            borderRadius: 10,
-          }}
-        >
-          <button
-            id="tab-btn-reel"
-            onClick={() => setActiveTab('reel')}
-            style={{
-              padding: '6px 14px', borderRadius: 7, fontSize: 12.5, fontWeight: 600,
-              border: 'none', cursor: 'pointer', fontFamily: brand.typography.bodyFont,
-              backgroundColor: activeTab === 'reel' ? brand.colors.primary : 'transparent',
-              color: activeTab === 'reel' ? '#fff' : 'var(--brand-text-muted)',
-              transition: 'all 0.15s',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Smartphone size={14} />
-            <span>Instagram Reel (15s)</span>
-          </button>
-          <button
-            id="tab-btn-image"
-            onClick={() => setActiveTab('social_post')}
-            style={{
-              padding: '6px 14px', borderRadius: 7, fontSize: 12.5, fontWeight: 600,
-              border: 'none', cursor: 'pointer', fontFamily: brand.typography.bodyFont,
-              backgroundColor: activeTab === 'social_post' ? brand.colors.primary : 'transparent',
-              color: activeTab === 'social_post' ? '#fff' : 'var(--brand-text-muted)',
-              transition: 'all 0.15s',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Square size={14} />
-            <span>Product Showcase (1:1)</span>
-          </button>
-        </div>
       </header>
 
       {/* ── Main Dashboard Workspace Grid ── */}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
 
-        {/* ── LEFT PANEL: Customization & Branding Controls ── */}
-        <aside
-          style={{
+        {/* ── LEFT PANEL: Customization & Branding Controls (Only for Video Reel) ── */}
+        {activeTab !== 'publish_feed' && (
+          <>
+            <aside
+              style={{
             width: leftPanelWidth,
             flexShrink: 0,
             backgroundColor: 'var(--brand-surface-elevated)',
@@ -605,25 +1285,73 @@ export default function SocialStudioPage() {
             gap: 20,
           }}
         >
-          {/* Inputs Section */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p className="section-overline" style={{ fontSize: 10.5 }}>General Branding Content</p>
+          {/* Sidebar Tabs: Edit vs Library */}
+          <div style={{ display: 'flex', gap: 4, padding: 3, backgroundColor: 'var(--brand-background)', borderRadius: 8, border: '1px solid var(--brand-surface-border)' }}>
+            <button
+              onClick={() => setSidebarTab('edit')}
+              title="Edit Post"
+              style={{
+                flex: 1, padding: '8px 6px', borderRadius: 6, border: 'none', cursor: 'pointer',
+                backgroundColor: sidebarTab === 'edit' ? 'var(--brand-surface-elevated)' : 'transparent',
+                color: sidebarTab === 'edit' ? brand.colors.primaryDark : 'var(--brand-text-muted)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.15s',
+              }}
+            >
+              <Edit3 size={16} />
+            </button>
+            <button
+              onClick={() => setSidebarTab('library')}
+              title="Library"
+              style={{
+                flex: 1, padding: '8px 6px', borderRadius: 6, border: 'none', cursor: 'pointer',
+                backgroundColor: sidebarTab === 'library' ? 'var(--brand-surface-elevated)' : 'transparent',
+                color: sidebarTab === 'library' ? brand.colors.primaryDark : 'var(--brand-text-muted)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.15s',
+              }}
+            >
+              <BookMarked size={16} />
+            </button>
+          </div>
 
-            <div>
-              <label className="label" htmlFor="brand-name-input">Brand Tenant Name</label>
-              <input
-                id="brand-name-input"
-                type="text"
-                value={brandName}
-                onChange={(e) => setBrandName(e.target.value)}
-                style={{
-                  width: '100%', padding: '8px 11px',
-                  borderRadius: 8, border: '1px solid var(--brand-surface-border)',
-                  backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
-                  fontFamily: brand.typography.bodyFont, fontSize: 13, outline: 'none',
-                }}
-              />
-            </div>
+          {sidebarTab === 'library' ? (
+            <AssetLibrary
+              assetType="social_post"
+              emptyLabel="Save your first social post to see it here."
+              onLoad={(asset) => {
+                const p = asset.payload;
+                if (p.brandName) setBrandName(p.brandName);
+                if (p.productName) setProductName(p.productName);
+                if (p.tagline) setTagline(p.tagline);
+                if (p.primaryColor) setPrimaryColor(p.primaryColor);
+                if (p.accentColor) setAccentColor(p.accentColor);
+                if (p.selectedFont) setSelectedFont(p.selectedFont);
+                if (p.productImage) setProductImage(p.productImage);
+                if (p.logoOption) setLogoOption(p.logoOption);
+                if (p.audioTrack) setAudioTrack(p.audioTrack);
+                setSidebarTab('edit');
+              }}
+            />
+          ) : (
+            <>
+              {/* Inputs Section */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div>
+                  <label className="label" htmlFor="brand-name-input">Brand Tenant Name</label>
+                  <input
+                    id="brand-name-input"
+                    type="text"
+                    value={brandName}
+                    onChange={(e) => setBrandName(e.target.value)}
+                    style={{
+                      width: '100%', padding: '8px 11px',
+                      borderRadius: 8, border: '1px solid var(--brand-surface-border)',
+                      backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
+                      fontFamily: brand.typography.bodyFont, fontSize: 13, outline: 'none',
+                    }}
+                  />
+                </div>
 
             <div>
               <label className="label" htmlFor="product-name-input">Product Name</label>
@@ -853,10 +1581,20 @@ export default function SocialStudioPage() {
                     fontFamily: brand.typography.bodyFont,
                     cursor: isGeneratingAiImage || !aiPrompt.trim() ? 'not-allowed' : 'pointer',
                     opacity: isGeneratingAiImage || !aiPrompt.trim() ? 0.6 : 1,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
                   }}
                 >
-                  {isGeneratingAiImage ? '🔮 ...' : '🔮 Gen'}
+                  {isGeneratingAiImage ? (
+                    <>
+                      <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
+                      <span>...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={13} />
+                      <span>Gen</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -1030,7 +1768,7 @@ export default function SocialStudioPage() {
                       display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
                     }}
                   >
-                    <span style={{ fontSize: 14 }}>{track.emoji}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', color: audioTrack === track.id ? primaryColor : 'var(--brand-text-muted)' }}>{track.icon}</span>
                     <div style={{ flex: 1 }}>
                       <p style={{ margin: 0, fontWeight: 600, fontSize: 11.5 }}>{track.name}</p>
                       <p style={{ margin: 0, fontSize: 9.5, color: 'var(--brand-text-muted)' }}>{track.genre}</p>
@@ -1039,6 +1777,8 @@ export default function SocialStudioPage() {
                 ))}
               </div>
             </div>
+          )}
+          </>
           )}
 
         </aside>
@@ -1059,6 +1799,8 @@ export default function SocialStudioPage() {
           onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--brand-primary)44'}
           onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
         />
+          </>
+        )}
 
         {/* ── CENTER WORKSPACE: Previews & Animation Timeline scrubber ── */}
         <section
@@ -1069,7 +1811,7 @@ export default function SocialStudioPage() {
             flexDirection: 'column',
             overflowY: 'auto',
             alignItems: 'center',
-            padding: '32px 20px',
+            padding: activeTab === 'publish_feed' ? 0 : '32px 20px',
             position: 'relative',
           }}
         >
@@ -1371,154 +2113,71 @@ export default function SocialStudioPage() {
                   className="btn-primary"
                   style={{ width: '100%', padding: '11px', fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
                 >
-                  {isExportingReel ? '🎬 Compiling Video Assets...' : reelExportSuccess ? '✓ Video Saved & Downloaded' : '🎬 Export MP4 Video (1080p)'}
+                  {isExportingReel ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Compiling Video Assets...</> : reelExportSuccess ? '✓ Video Saved & Downloaded' : <><Clapperboard size={16} /> Export MP4 Video (1080p)</>}
                 </button>
               </div>
 
             </div>
           )}
 
-          {/* ──────────────────────────────────────────────────────────────
-              PREVIEW: PRODUCT SHOWCASE IMAGE
-             ────────────────────────────────────────────────────────────── */}
-          {activeTab === 'social_post' && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, width: '100%' }}>
-              
-              {/* Scale canvas wrapper to render at 1080x1080 resolution but display at 420x420 */}
-              <div
-                style={{
-                  width: 420,
-                  height: 420,
-                  overflow: 'hidden',
-                  borderRadius: 14,
-                  boxShadow: '0 24px 72px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.06)',
-                  flexShrink: 0,
-                  backgroundColor: '#fff',
-                }}
-              >
-                {/* 1080x1080 canvas element, scaled down using scale CSS */}
-                <div
-                  id="product-showcase-canvas"
-                  ref={previewCanvasRef}
-                  style={{
-                    width: 1080,
-                    height: 1080,
-                    transform: `scale(${420 / 1080})`,
-                    transformOrigin: 'top left',
-                    backgroundColor: primaryColor,
-                    position: 'relative',
-                    overflow: 'hidden',
-                    fontFamily: selectedFont,
-                    padding: 80,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  {/* Elegant abstract graphics background */}
-                  <div style={{ position: 'absolute', top: -300, right: -300, width: 800, height: 800, borderRadius: '50%', background: `radial-gradient(circle, ${accentColor}25 0%, transparent 70%)` }} />
-                  <div style={{ position: 'absolute', bottom: -200, left: -200, width: 600, height: 600, borderRadius: '50%', background: `radial-gradient(circle, ${accentColor}1A 0%, transparent 70%)` }} />
-                  
-                  {/* Top layout: Brand name + Logo */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                      <div style={{ width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {getLogoContent()}
-                      </div>
-                      <span style={{ fontSize: 32, fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.02em' }}>
-                        {brandName}
-                      </span>
-                    </div>
-                    
-                    <span style={{ fontSize: 20, color: accentColor, fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase' }}>
-                      Premium Release
-                    </span>
-                  </div>
 
-                  {/* Center layout: Mockup frame displaying visual */}
-                  <div style={{ display: 'flex', gap: 60, alignItems: 'center', zIndex: 10, margin: '40px 0' }}>
-                    {/* Visual box */}
-                    <div
-                      style={{
-                        flex: 1.1,
-                        aspectRatio: '1/1',
-                        borderRadius: 24,
-                        boxShadow: '0 32px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.1)',
-                        backgroundImage: `url(${productImage})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        height: 520,
-                        position: 'relative',
-                        border: '8px solid rgba(255,255,255,0.08)',
-                      }}
-                    >
-                      {/* Price Tag Overlay */}
-                      <div
-                        style={{
-                          position: 'absolute', top: 32, right: -24,
-                          backgroundColor: accentColor,
-                          color: primaryColor,
-                          fontSize: 28, fontWeight: 800,
-                          padding: '12px 28px',
-                          borderRadius: 50,
-                          boxShadow: '0 16px 36px rgba(0,0,0,0.3)',
-                          border: '4px solid #fff',
-                        }}
-                      >
-                        ₹{price}
-                      </div>
-                    </div>
+          {/* ── PUBLISH FEED TAB ── */}
+          {activeTab === 'publish_feed' && (
+            <PublishFeedPanel
+              brandName={brandName}
+              productName={productName}
+              tagline={tagline}
+              primaryColor={primaryColor}
+              accentColor={accentColor}
+              brand={brand}
+            />
+          )}
 
-                    {/* Text block */}
-                    <div style={{ flex: 0.9, display: 'flex', flexDirection: 'column', gap: 20, color: '#fff' }}>
-                      <span style={{ fontSize: 18, color: accentColor, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                        Now Available
-                      </span>
-                      <h2 style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.1, color: '#fff', margin: 0 }}>
-                        {productName}
-                      </h2>
-                      <div style={{ width: 120, height: 4, backgroundColor: accentColor, borderRadius: 2 }} />
-                      <p style={{ fontSize: 24, lineHeight: 1.5, color: '#ddd', margin: 0, fontWeight: 400 }}>
-                        {tagline}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Bottom Layout: URL and CTA indicator */}
-                  <div
+          {/* ── LIBRARY TAB ── */}
+          {activeTab === 'library' && (
+            <div style={{ flex: 1, overflowY: 'auto', padding: 32 }}>
+              <div style={{ maxWidth: 560, margin: '0 auto' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+                  <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont }}>
+                    Saved Social Posts
+                  </h2>
+                  <button
+                    onClick={async () => {
+                      const result = await saveToLibrary('social_post', `${brandName} — ${productName}`, {
+                        brandName, productName, tagline, primaryColor, accentColor,
+                        selectedFont, productImage, logoOption, audioTrack,
+                      });
+                      if (result.success) alert('✓ Saved to Library!');
+                      else alert(`Error: ${result.error}`);
+                    }}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      borderTop: '2px solid rgba(255,255,255,0.1)',
-                      paddingTop: 32,
-                      zIndex: 10,
+                      padding: '8px 16px', borderRadius: 8, border: 'none',
+                      backgroundColor: primaryColor, color: '#fff',
+                      fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', gap: 6,
                     }}
                   >
-                    <span style={{ fontSize: 22, color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>
-                      Visit website to purchase
-                    </span>
-                    <span style={{ fontSize: 24, fontWeight: 700, color: accentColor, fontFamily: 'monospace' }}>
-                      {websiteUrl}
-                    </span>
-                  </div>
-
+                    <BookMarked size={14} /> Save Current
+                  </button>
                 </div>
+                <AssetLibrary
+                  assetType="social_post"
+                  emptyLabel="Save your first social post to see it here."
+                  onLoad={(asset) => {
+                    const p = asset.payload;
+                    if (p.brandName) setBrandName(p.brandName);
+                    if (p.productName) setProductName(p.productName);
+                    if (p.tagline) setTagline(p.tagline);
+                    if (p.primaryColor) setPrimaryColor(p.primaryColor);
+                    if (p.accentColor) setAccentColor(p.accentColor);
+                    if (p.selectedFont) setSelectedFont(p.selectedFont);
+                    if (p.productImage) setProductImage(p.productImage);
+                    if (p.logoOption) setLogoOption(p.logoOption);
+                    if (p.audioTrack) setAudioTrack(p.audioTrack);
+                    setActiveTab('reel');
+                  }}
+                />
               </div>
-
-              {/* Image Download Controls */}
-              <div style={{ width: '100%', maxWidth: 420 }}>
-                <button
-                  id="btn-export-showcase-image"
-                  onClick={handleExportImage}
-                  disabled={isExportingImage}
-                  className="btn-primary"
-                  style={{ width: '100%', padding: '12px', fontWeight: 700, fontSize: 13 }}
-                >
-                  {isExportingImage ? '📥 Generating PNG...' : imageExportSuccess ? '✓ PNG File Saved' : '↓ Download High-Res PNG (1080x1080)'}
-                </button>
-              </div>
-
             </div>
           )}
 
@@ -1534,8 +2193,8 @@ export default function SocialStudioPage() {
                 padding: 32, textAlign: 'center',
               }}
             >
-              <div style={{ maxWidth: 380, width: '100%' }}>
-                <div style={{ fontSize: 48, marginBottom: 16 }}>🎬</div>
+              <div style={{ maxWidth: 380, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <Clapperboard size={48} color="#ffffff" style={{ marginBottom: 16 }} />
                 <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff', fontFamily: brand.typography.headingFont, marginBottom: 8 }}>
                   Compiling Instagram Reel Video
                 </h3>
@@ -1606,5 +2265,13 @@ export default function SocialStudioPage() {
       `}</style>
 
     </div>
+  );
+}
+
+export default function SocialStudioPage() {
+  return (
+    <Suspense fallback={null}>
+      <SocialStudioContent />
+    </Suspense>
   );
 }

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useBrand } from '@/context/BrandContext';
+import { AlertTriangle, Rocket, CheckCircle2, ShieldCheck, RefreshCw } from 'lucide-react';
 
 // ──────────────────────────────────────────────────────────────
 //  Types
@@ -523,8 +524,8 @@ export default function PreFlightAlert({ targetId, onProceed, autoRun = false }:
                     {warnings.length > 0 && (
                       <>
                         <br />
-                        <span style={{ color: 'var(--brand-warning)', fontWeight: 600 }}>
-                          ⚠ {warnings.length} warning{warnings.length > 1 ? 's' : ''} detected
+                        <span style={{ color: 'var(--brand-warning)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <AlertTriangle size={11} color="var(--brand-warning)" /> {warnings.length} warning{warnings.length > 1 ? 's' : ''} detected
                         </span>
                       </>
                     )}
@@ -554,7 +555,7 @@ export default function PreFlightAlert({ targetId, onProceed, autoRun = false }:
                     gap: 6,
                   }}
                 >
-                  🚀 Proceed to Export
+                  <Rocket size={14} /> Proceed to Export
                 </button>
               )}
             </div>
@@ -575,9 +576,12 @@ export default function PreFlightAlert({ targetId, onProceed, autoRun = false }:
                   padding: '16px 12px',
                   color: 'var(--brand-success)',
                   fontFamily: brand.typography.bodyFont,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
                 }}
               >
-                <p style={{ fontSize: 28, margin: '0 0 8px 0' }}>🎉</p>
+                <CheckCircle2 size={32} color="var(--brand-success)" style={{ marginBottom: 8 }} />
                 <p style={{ fontSize: 12.5, fontWeight: 600, margin: 0 }}>
                   No issues detected. Layout is export-ready.
                 </p>

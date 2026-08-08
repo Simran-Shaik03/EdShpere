@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useBrand } from '@/context/BrandContext';
-import { Scissors, Zap, RefreshCw, Download, Upload, Heart, Trash2, Award, FileText, Library, Search, Sparkles, GraduationCap, Presentation, Smartphone, Share2, Send } from 'lucide-react';
+import { Scissors, Zap, RefreshCw, Download, Upload, Heart, Trash2, Award, FileText, Library, Search, Sparkles, GraduationCap } from 'lucide-react';
 import PosterCanvas from '@/components/posters/PosterCanvas';
 
 interface AssetItem {
@@ -141,10 +141,6 @@ export default function ImageStudioPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [generationStep, setGenerationStep] = useState('');
-  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
-  const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
-  const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(null);
-  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
 
   // Loaded Image state
   const [currentImage, setCurrentImage] = useState<string | null>(null);
@@ -163,18 +159,7 @@ export default function ImageStudioPage() {
   const [canvaError, setCanvaError] = useState<string | null>(null);
 
   // Interactive mockups tabs
-  const [integrationTab, setIntegrationTab] = useState<'poster' | 'resume' | 'slide' | 'reel' | 'social'>('poster');
-
-  // Social platform publish state
-  const [socialCaption, setSocialCaption] = useState('Innovating creative workflows at EdSphere! ✦ check out this AI generated visual.');
-  const [socialPlatform, setSocialPlatform] = useState<'linkedin' | 'twitter' | 'instagram'>('linkedin');
-  const [socialFeed, setSocialFeed] = useState<Array<{ id: string; platform: string; caption: string; imageUrl: string; date: string }>>([]);
-  const [isPublishing, setIsPublishing] = useState(false);
-  const [publishSuccess, setPublishSuccess] = useState(false);
-
-  // Reel video player
-  const [isPlayingReel, setIsPlayingReel] = useState(false);
-  const [reelProgress, setReelProgress] = useState(0);
+  const [integrationTab, setIntegrationTab] = useState<'poster' | 'resume'>('poster');
 
   // ──────────────────────────────────────────────────────────────
   //  Load and Save Gallery (localStorage)
@@ -228,13 +213,6 @@ export default function ImageStudioPage() {
         setGallery(defaults);
         setCurrentImage(defaults[0].url);
         setOriginalImage(defaults[0].url);
-        localStorage.setItem('edsphere-image-gallery', JSON.stringify(defaults));
-      }
-
-      // Load social publications
-      const storedSocial = localStorage.getItem('edsphere-social-feed');
-      if (storedSocial) {
-        setSocialFeed(JSON.parse(storedSocial));
       }
     }
   }, []);
@@ -404,9 +382,6 @@ export default function ImageStudioPage() {
       saveGalleryToStorage(updatedGallery);
       setCurrentImage(finalUrl);
       setOriginalImage(finalUrl);
-      // Reset any generated video or audio for the new canvas
-      setGeneratedVideoUrl(null);
-      setGeneratedAudioUrl(null);
     } catch (err) {
       console.error('Image generation error:', err);
       alert(err instanceof Error ? err.message : 'An error occurred during image generation.');
@@ -454,81 +429,6 @@ export default function ImageStudioPage() {
   };
 
   // ──────────────────────────────────────────────────────────────
-  //  Animate to Video Handler
-  // ──────────────────────────────────────────────────────────────
-  const handleGenerateVideo = async () => {
-    if (!prompt.trim() || isGeneratingVideo) return;
-    setIsGeneratingVideo(true);
-    try {
-      const res = await fetch('/api/generate-video', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: prompt.trim(),
-          aspectRatio: '9:16',
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.videoUrl) {
-          setGeneratedVideoUrl(data.videoUrl);
-          setIsPlayingReel(true);
-          setReelProgress(0);
-        }
-        if (data.warning) {
-          alert(data.warning);
-        }
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || `HTTP error ${res.status}`);
-      }
-    } catch (err: any) {
-      console.error('Video generation error:', err);
-      alert(err.message || 'An error occurred during video generation.');
-    } finally {
-      setIsGeneratingVideo(false);
-    }
-  };
-
-  // ──────────────────────────────────────────────────────────────
-  //  Generate Audio Voiceover Handler
-  // ──────────────────────────────────────────────────────────────
-  const handleGenerateAudio = async (textToSpeak: string) => {
-    if (!textToSpeak.trim() || isGeneratingAudio) return;
-    setIsGeneratingAudio(true);
-    try {
-      const res = await fetch('/api/generate-audio', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: textToSpeak,
-          voice: 'nova',
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.audioUrl) {
-          setGeneratedAudioUrl(data.audioUrl);
-          // Play the audio instantly
-          const audio = new Audio(data.audioUrl);
-          audio.play();
-        }
-        if (data.warning) {
-          alert(data.warning);
-        }
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || `HTTP error ${res.status}`);
-      }
-    } catch (err: any) {
-      console.error('Audio generation error:', err);
-      alert(err.message || 'An error occurred during audio generation.');
-    } finally {
-      setIsGeneratingAudio(false);
-    }
-  };
-
-  // ──────────────────────────────────────────────────────────────
   //  Background Removal simulation
   // ──────────────────────────────────────────────────────────────
   const toggleBgRemoval = () => {
@@ -549,50 +449,6 @@ export default function ImageStudioPage() {
     setUpscaleLevel(4);
     setIsUpscaling(false);
   };
-
-  // ──────────────────────────────────────────────────────────────
-  //  Social Publishing
-  // ──────────────────────────────────────────────────────────────
-  const handlePublish = async () => {
-    if (!currentImage) return;
-    setIsPublishing(true);
-    await new Promise((r) => setTimeout(r, 1500));
-
-    const newPost = {
-      id: `post-${Date.now()}`,
-      platform: socialPlatform,
-      caption: socialCaption,
-      imageUrl: currentImage,
-      date: new Date().toLocaleString(),
-    };
-
-    const updated = [newPost, ...socialFeed];
-    setSocialFeed(updated);
-    localStorage.setItem('edsphere-social-feed', JSON.stringify(updated));
-
-    setIsPublishing(false);
-    setPublishSuccess(true);
-    setTimeout(() => setPublishSuccess(false), 2000);
-  };
-
-  // ──────────────────────────────────────────────────────────────
-  //  Reel Player simulation
-  // ──────────────────────────────────────────────────────────────
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isPlayingReel) {
-      interval = setInterval(() => {
-        setReelProgress((prev) => {
-          if (prev >= 100) {
-            setIsPlayingReel(false);
-            return 0;
-          }
-          return prev + 1;
-        });
-      }, 50);
-    }
-    return () => clearInterval(interval);
-  }, [isPlayingReel]);
 
   // ──────────────────────────────────────────────────────────────
   //  Gallery favorites & delete
@@ -986,7 +842,17 @@ export default function ImageStudioPage() {
               marginTop: 10,
             }}
           >
-            {isGenerating ? '🔮 Rendering AI Canvas...' : '🔮 Synthesize Image'}
+            {isGenerating ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Sparkles size={14} style={{ animation: 'spin 1s linear infinite' }} />
+                <span>Rendering AI Canvas...</span>
+              </span>
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Sparkles size={14} />
+                <span>Synthesize Image</span>
+              </span>
+            )}
           </button>
         </aside>
 
@@ -1067,7 +933,9 @@ export default function ImageStudioPage() {
             {/* Empty State */}
             {!isGenerating && !currentImage && (
               <div style={{ textAlign: 'center', maxWidth: 320, color: 'var(--brand-text-muted)' }}>
-                <div style={{ fontSize: 44, marginBottom: 16 }}>🔮</div>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+                  <Sparkles size={40} style={{ color: 'var(--brand-primary)' }} />
+                </div>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--brand-text-secondary)', marginBottom: 6 }}>
                   Studio Canvas Empty
                 </h3>
@@ -1238,10 +1106,13 @@ export default function ImageStudioPage() {
                     backgroundColor: isBgRemoved ? `${brand.colors.primary}1A` : 'var(--brand-background)',
                     color: isBgRemoved ? brand.colors.primaryDark : 'var(--brand-text-secondary)',
                     border: `1px solid ${isBgRemoved ? brand.colors.primary : 'var(--brand-surface-border)'}`,
-                    transition: 'all 0.15s',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
                   }}
                 >
-                  ✂️ {isBgRemoved ? 'Restore Background' : 'Remove Background'}
+                  <Scissors size={14} />
+                  <span>{isBgRemoved ? 'Restore Background' : 'Remove Background'}</span>
                 </button>
 
                 {/* Upscaling */}
@@ -1258,7 +1129,7 @@ export default function ImageStudioPage() {
                     transition: 'all 0.15s',
                   }}
                 >
-                  {isUpscaling ? '⚡ Upscaling...' : upscaleLevel > 1 ? '✓ Upscaled 4K' : '⚡ Upscale Image (4x)'}
+                  {isUpscaling ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Zap size={14} /> Upscaling...</span> : upscaleLevel > 1 ? '✓ Upscaled 4K' : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Zap size={14} /> Upscale Image (4x)</span>}
                 </button>
 
                 {/* Image Variations */}
@@ -1317,10 +1188,11 @@ export default function ImageStudioPage() {
                     backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-secondary)',
                     border: '1px solid var(--brand-surface-border)',
                     opacity: isGenerating ? 0.6 : 1,
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
                     transition: 'all 0.15s',
                   }}
                 >
-                  {isGenerating ? '🌀 Generating...' : '🌀 Generate Variations'}
+                  {isGenerating ? <><RefreshCw size={14} style={{ animation: 'spin 1s linear infinite' }} /> Generating...</> : <><RefreshCw size={14} /> Generate Variations</>}
                 </button>
               </div>
 
@@ -1359,9 +1231,6 @@ export default function ImageStudioPage() {
                 {([
                   { id: 'poster', label: 'Certificate Preview', icon: GraduationCap },
                   { id: 'resume', label: 'Resume Preview', icon: FileText },
-                  { id: 'slide', label: 'Slide Presentation', icon: Presentation },
-                  { id: 'reel', label: 'Mobile Reel/Video', icon: Smartphone },
-                  { id: 'social', label: 'Social Publish Feed', icon: Share2 },
                 ] as const).map((tab) => {
                   const Icon = tab.icon;
                   return (
@@ -1492,266 +1361,6 @@ export default function ImageStudioPage() {
                   </div>
                 )}
 
-                {/* 3. Slide Presentation preview */}
-                {integrationTab === 'slide' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 24, alignItems: 'center' }}>
-                    <div style={{ padding: 12, borderRight: '1px solid var(--brand-surface-border)' }}>
-                      <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand-text-primary)', marginBottom: 6 }}>
-                        Presentation Slide Visual
-                      </h3>
-                      <p style={{ fontSize: 12, color: 'var(--brand-text-secondary)', lineHeight: 1.5, marginBottom: 14 }}>
-                        Inject this image directly into slide templates to illustrate corporate slide points.
-                      </p>
-                      <button
-                        onClick={() => triggerDownload('PNG')}
-                        className="btn-secondary"
-                        style={{ fontSize: 12.5, padding: '8px 16px' }}
-                      >
-                        ↓ Download slide-ready PNG
-                      </button>
-                    </div>
-                    {/* Mock slide */}
-                    <div style={{
-                      aspectRatio: '16/9', width: '100%', borderRadius: 8, border: '1px solid var(--brand-surface-border)',
-                      backgroundColor: '#1e293b', color: '#fff', display: 'flex', overflow: 'hidden',
-                    }}>
-                      <div style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                        <span style={{ fontSize: 8, color: brand.colors.primaryLight, letterSpacing: '0.1em' }}>MODULE 04</span>
-                        <h4 style={{ fontSize: 13, fontWeight: 800, margin: '4px 0 8px', color: '#fff' }}>The Future of AI and Classrooms</h4>
-                        <ul style={{ margin: 0, paddingLeft: 10, fontSize: 8, color: '#cbd5e1', lineHeight: 1.5 }}>
-                          <li>Volumetric 3D interactive learning assets</li>
-                          <li>Personalized smart feedback loops</li>
-                          <li>Adaptive real-time curriculum generation</li>
-                        </ul>
-                      </div>
-                      <div style={{
-                        width: '45%', backgroundImage: `url(${currentImage})`,
-                        backgroundSize: 'cover', backgroundPosition: 'center',
-                      }} />
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Mobile Reel preview */}
-                {integrationTab === 'reel' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 24, alignItems: 'center' }}>
-                    <div style={{ padding: 12, borderRight: '1px solid var(--brand-surface-border)' }}>
-                      <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand-text-primary)', marginBottom: 6 }}>
-                        Mobile Video/Reel Animator
-                      </h3>
-                      <p style={{ fontSize: 12, color: 'var(--brand-text-secondary)', lineHeight: 1.5, marginBottom: 14 }}>
-                        Format and animate this asset into a vertical educational story reel complete with timeline audio beats.
-                      </p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <button
-                          id="btn-play-reel"
-                          onClick={() => {
-                            setIsPlayingReel(!isPlayingReel);
-                            if (!isPlayingReel) setReelProgress(0);
-                          }}
-                          className="btn-secondary"
-                          style={{ fontSize: 12.5, padding: '8px 16px', display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}
-                        >
-                          {isPlayingReel ? '⏸ Pause Zoom Loop' : '▶ Play Zoom Loop'}
-                        </button>
-                        <button
-                          id="btn-generate-video-reel"
-                          onClick={handleGenerateVideo}
-                          disabled={isGeneratingVideo}
-                          className="btn-primary"
-                          style={{ fontSize: 12.5, padding: '8px 16px', display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}
-                        >
-                          {isGeneratingVideo ? '🔮 Animating Video...' : '🔮 Animate to Video'}
-                        </button>
-                      </div>
-                    </div>
-                    {/* Mock mobile reel screen */}
-                    <div style={{ display: 'flex', justifyContent: 'center' }}>
-                      <div style={{
-                        width: 170, height: 280, borderRadius: 18, border: '6px solid #111', backgroundColor: '#000',
-                        position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column',
-                      }}>
-                        {/* Status bar */}
-                        <div style={{ position: 'absolute', top: 4, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', padding: '0 10px', fontSize: 7, color: '#fff', zIndex: 10 }}>
-                          <span>9:41</span>
-                          <span>🔋 100%</span>
-                        </div>
-
-                        {/* Video body (play real video if generated, otherwise slow zoom effect on image) */}
-                        {generatedVideoUrl ? (
-                          <video
-                            src={generatedVideoUrl}
-                            autoPlay
-                            loop
-                            muted
-                            playsInline
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                            }}
-                          />
-                        ) : (
-                          <div style={{
-                            flex: 1,
-                            backgroundImage: `url(${currentImage})`,
-                            backgroundSize: 'cover',
-                            backgroundPosition: 'center',
-                            transform: isPlayingReel ? `scale(${1 + reelProgress / 400})` : 'scale(1)',
-                            transition: 'transform 0.1s linear',
-                          }} />
-                        )}
-
-                        {/* Video elements overlay */}
-                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 60%, rgba(0,0,0,0.6) 100%)', zIndex: 2 }} />
-
-                        {/* Text and music info overlay */}
-                        <div style={{ position: 'absolute', bottom: 10, left: 10, right: 10, color: '#fff', zIndex: 3, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <span style={{ fontSize: 8, fontWeight: 700 }}>@edsphere_app</span>
-                          <p style={{ fontSize: 7, margin: 0, color: '#eee', lineHeight: 1.2 }}>Enhancing modern learning structures dynamically. 💡</p>
-                          <span style={{ fontSize: 6.5, color: '#aaa' }}>🎵 Original Audio · Future Beats</span>
-                        </div>
-
-                        {/* Video timeline scrubber */}
-                        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.3)', zIndex: 5 }}>
-                          <div style={{ width: `${reelProgress}%`, height: '100%', backgroundColor: brand.colors.primary }} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 5. Social Publisher preview */}
-                {integrationTab === 'social' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 24 }}>
-                    <div style={{ padding: 12, borderRight: '1px solid var(--brand-surface-border)' }}>
-                      <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--brand-text-primary)', marginBottom: 6 }}>
-                        Direct Social Publisher
-                      </h3>
-                      <p style={{ fontSize: 12, color: 'var(--brand-text-secondary)', lineHeight: 1.5, marginBottom: 14 }}>
-                        Schedule and publish this visual directly to social networks from EdSphere.
-                      </p>
-
-                      {/* Select Platform */}
-                      <label className="label" htmlFor="platform-select" style={{ fontSize: 11 }}>Choose Platform</label>
-                      <select
-                        id="platform-select"
-                        value={socialPlatform}
-                        onChange={(e) => setSocialPlatform(e.target.value as any)}
-                        style={{
-                          width: '100%', padding: '6px 8px', borderRadius: 6, marginBottom: 12,
-                          backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
-                          border: '1px solid var(--brand-surface-border)', fontSize: 12, outline: 'none',
-                        }}
-                      >
-                        <option value="linkedin">LinkedIn Profile</option>
-                        <option value="twitter">Twitter / X Post</option>
-                        <option value="instagram">Instagram Feed</option>
-                      </select>
-
-                      {/* Caption Input */}
-                      <label className="label" htmlFor="caption-textarea" style={{ fontSize: 11 }}>Post Description</label>
-                      <textarea
-                        id="caption-textarea"
-                        rows={2}
-                        value={socialCaption}
-                        onChange={(e) => setSocialCaption(e.target.value)}
-                        style={{
-                          width: '100%', padding: '8px 10px', borderRadius: 8, marginBottom: 14,
-                          backgroundColor: 'var(--brand-background)', color: 'var(--brand-text-primary)',
-                          border: '1px solid var(--brand-surface-border)', fontSize: 12, outline: 'none',
-                          resize: 'none',
-                        }}
-                      />
-
-                      {/* AI Voiceover Generator */}
-                      <button
-                        id="btn-generate-voiceover"
-                        onClick={() => handleGenerateAudio(socialCaption)}
-                        disabled={isGeneratingAudio || !socialCaption.trim()}
-                        className="btn-secondary"
-                        style={{ width: '100%', padding: '8px', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 10 }}
-                      >
-                        {isGeneratingAudio ? '🔊 Synthesizing Voice...' : '🔊 Generate AI Voiceover'}
-                      </button>
-
-                      <button
-                        id="btn-publish-social"
-                        onClick={handlePublish}
-                        disabled={isPublishing}
-                        className="btn-primary"
-                        style={{ width: '100%', padding: '10px', fontSize: 12.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-                      >
-                        {isPublishing ? (
-                          'Publishing...'
-                        ) : publishSuccess ? (
-                          <>✓ Post Published!</>
-                        ) : (
-                          <>
-                            <Send size={14} />
-                            <span>Publish to Social Network Now</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Mock Social Feed Post */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--brand-text-muted)' }}>LIVE POST PREVIEW</span>
-                      <div style={{
-                        borderRadius: 10, border: '1px solid #e2e8f0', backgroundColor: '#fff',
-                        padding: 14, boxShadow: 'var(--shadow-sm)', color: '#334155',
-                      }}>
-                        {/* Header */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                          <div style={{ width: 34, height: 34, borderRadius: '50%', backgroundColor: brand.colors.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: '#fff' }}>
-                            👤
-                          </div>
-                          <div>
-                            <h5 style={{ fontSize: 12, margin: 0, fontWeight: 700, color: '#1e293b' }}>Alexandra Chen</h5>
-                            <span style={{ fontSize: 9, color: '#64748b' }}>EdSphere Creative Lead · Just now</span>
-                          </div>
-                        </div>
-                        {/* Caption */}
-                        <p style={{ fontSize: 11, margin: '0 0 10px', lineHeight: 1.4, color: '#334155' }}>{socialCaption}</p>
-                        {/* Image attachment */}
-                        <div style={{
-                          borderRadius: 6, border: '1px solid #f1f5f9', overflow: 'hidden',
-                          backgroundImage: `url(${currentImage})`, backgroundSize: 'cover', backgroundPosition: 'center',
-                          aspectRatio: aspectRatio === '16:9' ? '16/9' : aspectRatio === '9:16' ? '9/16' : '1/1',
-                          width: '100%', maxHeight: 180,
-                        }} />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            </div>
-          )}
-
-          {/* Published social feed history */}
-          {socialFeed.length > 0 && (
-            <div style={{ padding: '0 24px 24px' }}>
-              <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--brand-text-secondary)', marginBottom: 10 }}>
-                Social Publication Log ({socialFeed.length})
-              </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-                {socialFeed.map((post) => (
-                  <div key={post.id} style={{ display: 'flex', gap: 10, padding: 10, borderRadius: 8, border: '1px solid var(--brand-surface-border)', backgroundColor: 'var(--brand-surface-elevated)' }}>
-                    <div style={{ width: 50, height: 50, borderRadius: 4, backgroundImage: `url(${post.imageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center', flexShrink: 0 }} />
-                    <div style={{ overflow: 'hidden' }}>
-                      <span style={{ fontSize: 10, textTransform: 'uppercase', color: brand.colors.primaryDark, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Send size={10} />
-                        {post.platform}
-                      </span>
-                      <p style={{ fontSize: 11, margin: '2px 0 4px', color: 'var(--brand-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {post.caption}
-                      </p>
-                      <span style={{ fontSize: 9, color: 'var(--brand-text-muted)', fontFamily: brand.typography.monoFont }}>{post.date}</span>
-                    </div>
-                  </div>
-                ))}
               </div>
             </div>
           )}
@@ -2053,7 +1662,7 @@ export default function ImageStudioPage() {
                               fontSize: 10, cursor: 'pointer', outline: 'none',
                             }}
                           >
-                            {item.isFavorite ? '❤️' : '🖤'}
+                            <Heart size={12} fill={item.isFavorite ? '#ef4444' : 'none'} color={item.isFavorite ? '#ef4444' : '#64748b'} />
                           </button>
                         ) : (
                           <div style={{

@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import authRoutes from './routes/auth.js';
 import workspaceRoutes from './routes/workspaces.js';
 import slideRoutes from './routes/slides.js';
+import settingsRoutes from './routes/settings.js';
 
 import { connectDB } from './db.js';
 
@@ -18,6 +19,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/workspaces', workspaceRoutes);
 app.use('/api/slides', slideRoutes);
+app.use('/api/settings', settingsRoutes);
 
 const PORT = process.env.PORT || 4000;
 

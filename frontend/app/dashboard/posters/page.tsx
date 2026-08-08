@@ -13,7 +13,7 @@ import ExportRegistry, {
 } from '@/components/posters/ExportRegistry';
 import CodeEditor from '@/components/shared/CodeEditor';
 import PreFlightAlert from '@/components/shared/PreFlightAlert';
-import { Save, Download, Upload } from 'lucide-react';
+import { Save, Download, Upload, Edit3, Code2, ShieldCheck, BookMarked } from 'lucide-react';
 
 // ──────────────────────────────────────────────────────────────
 //  Defaults
@@ -262,10 +262,10 @@ export default function PostersPage() {
   }, [posterData, brand, aspectRatio, editingRecordId]);
 
   const TABS = [
-    { key: 'form' as const, label: 'Edit' },
-    { key: 'json' as const, label: '{ } JSON' },
-    { key: 'preflight' as const, label: 'Review' },
-    { key: 'registry' as const, label: 'Library' },
+    { key: 'form' as const, label: 'Edit', icon: <Edit3 size={13} /> },
+    { key: 'json' as const, label: 'JSON', icon: <Code2 size={13} /> },
+    { key: 'preflight' as const, label: 'Review', icon: <ShieldCheck size={13} /> },
+    { key: 'registry' as const, label: 'Library', icon: <BookMarked size={13} /> },
   ];
 
   const inputStyle = {
@@ -419,22 +419,23 @@ export default function PostersPage() {
                   key={tab.key}
                   id={`poster-tab-${tab.key}`}
                   onClick={() => setActiveTab(tab.key)}
+                  title={tab.label}
                   className={active ? 'pill-tab-active' : ''}
                   style={{
                     flex: 1,
                     padding: '8px 4px',
-                    fontSize: '11px',
-                    fontWeight: active ? 700 : 500,
                     border: 'none',
                     cursor: 'pointer',
-                    fontFamily: brand.typography.bodyFont,
                     borderRadius: 8,
                     backgroundColor: active ? 'var(--brand-surface-elevated)' : 'transparent',
                     color: active ? brand.colors.primaryDark : 'var(--brand-text-muted)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   }}
                 >
-                  {tab.label}
+                  {React.cloneElement(tab.icon as React.ReactElement<{ size?: number }>, { size: 16 })}
                 </button>
               );
             })}
