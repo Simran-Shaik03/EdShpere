@@ -19,26 +19,37 @@
   - **Draggable Sidebar Width Resizer:** Interactive panel resizer matching professional design suites.
   - **Transparent PNG Export:** High-res 300 DPI transparent PNG exports tailored for LinkedIn, resumes, and email signatures.
 
-### 📊 2. Slide Studio (AI Presentation Generator)
+### 📊 2. Slide Studio (AI Presentation & Data Synthesis)
+- **Data-Driven Slide Layout Engine:**
+  - **Metric & KPI Stat Callouts:** Hero statistic displays (`+85%`, `$4.2M`) with glowing badge borders and contextual explanatory cards.
+  - **Quote & Strategic Insight Blocks:** Italicized callouts with custom source attribution tags and background quotes.
+  - **Glassmorphic Takeaway Cards:** Numbered indicator pills (`01`, `02`, `03`) inside frosted-glass containers.
+  - **Category Metadata Tags:** Visual category badges (`[EXECUTIVE SUMMARY]`, `[DATA INSIGHT]`, `[KEY TAKEAWAY]`) for visual chunking.
+- **One-Click Graphic Design Theme Presets:**
+  - Select between curated presets: *Slate Dark*, *Midnight Gold*, *Organic Emerald*, *Cyber Glow*, and *Warm Editorial*.
 - **Document & File Extraction:** Upload `.pdf`, `.docx`, or `.txt` files (`pdf-parse`, `mammoth`) to auto-generate structured presentations.
-- **Editable Live Cards:** Modify slide titles, bullet points, theme colors, and layout structure in real-time.
-- **Saved Presentations Library:** Local storage persistence for saving, editing, and managing generated slide decks.
-- **Multi-Format Export:** One-click download as native `.pptx` (Microsoft PowerPoint) via `pptxgenjs` or `.pdf`.
-- **4-Tier Resilient AI Pipeline:** Built-in automatic fallback chain for zero downtime and zero quota failure:
+- **Multi-Format Export:** One-click download as native `.pptx` (Microsoft PowerPoint) via `pptxgenjs` or `.pdf` with full metric & quote support.
+- **4-Tier Resilient AI Pipeline:** Built-in automatic fallback chain for zero downtime:
   1. **Google Gemini 1.5 Flash** (Primary structuring engine)
   2. **OpenRouter API** (ChatGPT `gpt-4o-mini` & Open Models)
   3. **Groq AI** (Ultra-fast `llama-3.3-70b-versatile` under 200ms)
   4. **Pollinations AI** (Unlimited $0 cost fallback)
 
-### 📄 3. Resume Builder & ATS Checker
+### 🔐 3. Multi-Tenant Unique User Workspaces
+- **MongoDB & JWT Account Isolation:** Strict per-user asset querying (`userId: req.user.id`) across MongoDB collections.
+- **User-Scoped Storage & Persistence:** Slide decks, AI Image Studio galleries, badges, certificates, and resumes are isolated per account ID (`${user.id}`).
+- **Seamless Account Switching:** Signing out and logging in with another account dynamically re-fetches and loads that specific user's unique workspace.
+
+### 📄 4. Resume Builder & ATS Checker
 - **ATS Optimization:** Live ATS keyword checker, content auditor, and score analyzer.
 - **AI Text Polish Console:** Rewrite resume summaries and bullet points with targeted tone control.
 - **Print-Ready Export:** Export clean A4 PDF resumes without layout shifting.
 
-### 🎨 4. AI Image Studio
+### 🎨 5. AI Image Studio
 - **Multi-Provider AI Asset Generation:** Generate high-res educational graphics, avatars, and banner art using natural language prompts via Gemini, Pollinations, and Unsplash.
+- **Account-Scoped Gallery:** Per-user MongoDB workspace synchronization for saved and generated image assets.
 
-### 🎬 5. Social & Video Studio
+### 🎬 6. Social & Video Studio
 - **Mobile Reel Preview:** 15-second promo video reel playback with audio note synthesis and soundwave visualization.
 - **Social Post Builder:** Clean brand overlays, unconstrained transparent logo embedding, and instant social card export.
 

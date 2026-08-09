@@ -28,7 +28,8 @@ import {
   Phone,
   Clock,
   MapPin,
-  GraduationCap
+  GraduationCap,
+  Presentation
 } from 'lucide-react';
 
 import { FeatureCard, TypewriterEffect } from '@/components/shared/HomePageComponents';
@@ -40,7 +41,9 @@ export default function HomePage() {
   const { brand, allBrands, switchBrand, brandId } = useBrand();
   const { user } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(5); // Start at middle copy (index 5 = card 0)
+  const [isTransitioning, setIsTransitioning] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -50,19 +53,40 @@ export default function HomePage() {
     };
     handleResize();
     window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
+  // Continuous forward infinite cyclic timer
+  useEffect(() => {
+    if (isHovered) return;
     const interval = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % 4);
+      setIsTransitioning(true);
+      setCurrentIndex((prev) => prev + 1);
     }, 3500);
 
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      clearInterval(interval);
-    };
-  }, []);
+    return () => clearInterval(interval);
+  }, [isHovered]);
+
+  const handleTransitionEnd = () => {
+    if (currentIndex >= 10) {
+      setIsTransitioning(false);
+      setCurrentIndex(5 + (currentIndex % 5));
+    } else if (currentIndex < 5) {
+      setIsTransitioning(false);
+      setCurrentIndex(5 + (currentIndex % 5));
+    }
+  };
+
+  const activeCardIndex = ((currentIndex % 5) + 5) % 5;
+
+  const handleDotClick = (idx: number) => {
+    setIsTransitioning(true);
+    setCurrentIndex(5 + idx);
+  };
 
   const FEATURES = [
     { icon: <Palette size={24} />, title: 'Poster Studio', badge: 'html-to-image', description: 'Generate high-resolution certificates and badges entirely in the browser — four aspect ratios, live preview, one-click PNG export.', href: '/dashboard/posters' },
+    { icon: <Presentation size={24} />, title: 'Slide Studio', badge: 'AI Synthesis · PPTX', description: 'Synthesize documents into structured slide decks with KPI metric badges, quote blocks, and instant PPTX/PDF export.', href: '/dashboard/slides' },
     { icon: <FileText size={24} />, title: 'Resume Builder', badge: 'html2canvas · jsPDF', description: 'Design ATS-optimized A4 resumes with brand-matched typography and instant print-ready PDF export.', href: '/dashboard/resumes' },
     { icon: <Sparkles size={24} />, title: 'AI Polish Engine', badge: 'Gemini 1.5 Flash', description: 'Rewrite summaries and bullets with ATS keyword injection, compatibility scoring, and targeted tone control.', href: '/dashboard/resumes?tab=ai' },
     { icon: <FileSearch size={24} />, title: 'Pre-Flight Check', description: 'InDesign-inspired layout scanner that detects overflow, text clipping, and canvas violations before export.', href: '/dashboard/posters?tab=preflight' },
@@ -385,231 +409,212 @@ export default function HomePage() {
           </h2>
         </div>
 
-        {/* Viewport for horizontal slider */}
-        <div style={{ overflow: 'hidden', margin: '0 -16px', padding: '24px 16px' }}>
+        {/* Viewport for horizontal cyclic infinite slider */}
+        <div 
+          style={{ overflow: 'hidden', margin: '0 -16px', padding: '24px 16px' }}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
           <div
+            onTransitionEnd={handleTransitionEnd}
             style={{
               display: 'flex',
               gap: 24,
-              transition: 'transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)',
+              transition: isTransitioning ? 'transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)' : 'none',
               transform: isMobile
-                ? `translateX(calc(-${activeIndex * 100}% - ${activeIndex * 24}px))`
-                : `translateX(calc(25% + 6px - ${activeIndex * 50}% - ${activeIndex * 12}px))`,
+                ? `translateX(calc(-${currentIndex * 100}% - ${currentIndex * 24}px))`
+                : `translateX(calc(25% + 6px - ${currentIndex * 50}% - ${currentIndex * 12}px))`,
               willChange: 'transform',
             }}
           >
-            {/* Container 1: Poster & Certificate Studio */}
-            <div
-              className="card"
-              style={{
-                padding: 32,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                minHeight: 360,
-                flex: isMobile ? '0 0 100%' : '0 0 calc(50% - 12px)',
-                opacity: activeIndex === 0 ? 1 : 0.45,
-                filter: activeIndex === 0 ? 'none' : 'blur(2.5px)',
-                transform: activeIndex === 0 ? 'scale(1.025)' : 'scale(0.975)',
-                borderColor: activeIndex === 0 ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
-                boxShadow: activeIndex === 0 ? 'var(--shadow-lg), 0 0 0 1px var(--brand-primary)' : 'var(--shadow-sm)',
-                transition: 'all 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                willChange: 'transform, filter, opacity',
-              }}
-            >
-              <div>
-                <span className="badge inline-flex" style={{ backgroundColor: `${brand.colors.primary}15`, color: brand.colors.primary, border: `1px solid ${brand.colors.primary}30`, marginBottom: '14px' }}>
-                  HTML-TO-IMAGE
-                </span>
-                <h3 style={{ fontFamily: brand.typography.headingFont, fontSize: 22, fontWeight: 700, margin: '0 0 10px', color: 'var(--brand-text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Palette size={22} style={{ color: brand.colors.primary }} /> Certificate & Poster Studio
-                </h3>
-                <p style={{ fontSize: 13.5, color: 'var(--brand-text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-                  Generate official academic credentials, certificates, and badges with custom border controls, margins, and direct PNG rendering.
-                </p>
-              </div>
+            {[
+              {
+                id: 'posters',
+                badge: 'HTML-TO-IMAGE',
+                title: 'Certificate & Poster Studio',
+                icon: <Palette size={22} style={{ color: brand.colors.primary }} />,
+                description: 'Generate official academic credentials, certificates, and badges with custom border controls, margins, and direct PNG rendering.',
+                href: '/dashboard/posters',
+                btnLabel: 'Open Poster Studio →',
+                mock: (
+                  <div style={{
+                    borderRadius: 12, border: '1px solid var(--brand-surface-border)',
+                    background: 'linear-gradient(135deg, #FAFBF9 0%, #E5EBE0 100%)',
+                    padding: 20, position: 'relative', marginBottom: 24,
+                    boxShadow: 'var(--shadow-sm)', textAlign: 'center'
+                  }}>
+                    <span style={{ fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: brand.colors.primaryDark, fontWeight: 700 }}>Certificate of Completion</span>
+                    <h4 style={{ fontSize: 14, margin: '4px 0', color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont }}>Jane Doe</h4>
+                    <p style={{ fontSize: 9, color: 'var(--brand-text-muted)', margin: 0 }}>Advanced creative automation systems.</p>
+                    <div style={{ height: 2, width: 40, backgroundColor: brand.colors.primary, margin: '8px auto 0' }} />
+                  </div>
+                )
+              },
+              {
+                id: 'resumes',
+                badge: 'GEMINI AI SCANNERS',
+                title: 'ATS Resume Builder',
+                icon: <FileText size={22} style={{ color: brand.colors.primary }} />,
+                description: 'Build print-ready portfolio resumes, upload custom device avatars, and leverage Gemini AI to optimize text for high scoring keyword density.',
+                href: '/dashboard/resumes',
+                btnLabel: 'Open Resume Builder →',
+                mock: (
+                  <div style={{
+                    borderRadius: 12, border: '1px solid var(--brand-surface-border)',
+                    backgroundColor: '#fff', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center',
+                    position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
+                  }}>
+                    <div style={{ width: 32, height: 32, borderRadius: '50%', backgroundColor: brand.colors.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}><User size={16} /></div>
+                    <div style={{ flex: 1 }}>
+                      <h5 style={{ fontSize: 12, margin: 0, color: 'var(--brand-text-primary)' }}>Dr. Elizabeth Vance</h5>
+                      <span style={{ fontSize: 9, color: brand.colors.primaryDark, fontWeight: 600 }}>SENIOR DATA ENGINEER</span>
+                    </div>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: '#fff', backgroundColor: '#6B8F6B', padding: '3px 8px', borderRadius: 20 }}>94% ATS Match</span>
+                  </div>
+                )
+              },
+              {
+                id: 'image-studio',
+                badge: 'IMAGEN 3 / GEMINI',
+                title: 'AI Image Creation Studio',
+                icon: <Sparkles size={22} style={{ color: brand.colors.primary }} />,
+                description: 'Synthesize high-resolution artwork, upload custom pictures, upscale frames, or apply AI-based subject transparency extraction.',
+                href: '/dashboard/image-studio',
+                btnLabel: 'Open AI Image Studio →',
+                mock: (
+                  <div style={{
+                    borderRadius: 12, border: '1px solid var(--brand-surface-border)',
+                    backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px',
+                    position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
+                  }}>
+                    <p style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-secondary)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      Prompt: "Futuristic smart classroom with holograms..."
+                    </p>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>16:9 Aspect</span>
+                      <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>3D Octane</span>
+                    </div>
+                  </div>
+                )
+              },
+              {
+                id: 'social-studio',
+                badge: 'VIDEO TIMELINE & PROMOS',
+                title: 'Social & Video Studio',
+                icon: <MonitorPlay size={22} style={{ color: brand.colors.primary }} />,
+                description: 'Generate square social posters and program 15-second vertical video promo reels with automated timeline segment transitions.',
+                href: '/dashboard/social-studio',
+                btnLabel: 'Open Social & Video Studio →',
+                mock: (
+                  <div style={{
+                    borderRadius: 12, border: '1px solid var(--brand-surface-border)',
+                    backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                    position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
+                  }}>
+                    <Play size={12} fill="currentColor" />
+                    <div style={{ flex: 1, height: 6, backgroundColor: 'var(--brand-background)', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ width: '45%', height: '100%', backgroundColor: brand.colors.primary }} />
+                    </div>
+                    <span style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-muted)' }}>00:07s / 15.0s</span>
+                  </div>
+                )
+              },
+              {
+                id: 'slides',
+                badge: 'AI SYNTHESIS · PPTX EXPORT',
+                title: 'AI Presentation Slide Studio',
+                icon: <Presentation size={22} style={{ color: brand.colors.primary }} />,
+                description: 'Synthesize PDF, DOCX, or text documents into structured slide decks with KPI stat callouts, quote blocks, and instant PPTX/PDF export.',
+                href: '/dashboard/slides',
+                btnLabel: 'Open Slide Studio →',
+                mock: (
+                  <div style={{
+                    borderRadius: 12, border: '1px solid var(--brand-surface-border)',
+                    backgroundColor: '#0D1117', color: '#F0F6FC', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
+                  }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: 8, fontWeight: 800, color: '#38BDF8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>[DATA INSIGHT]</span>
+                      <span style={{ fontSize: 11, fontWeight: 700 }}>Quarterly Performance Analysis</span>
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 900, color: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.15)', padding: '2px 8px', borderRadius: 6 }}>+85%</span>
+                  </div>
+                )
+              }
+            ].concat(
+              // Clone 2
+              [
+                { id: 'posters', badge: 'HTML-TO-IMAGE', title: 'Certificate & Poster Studio', icon: <Palette size={22} style={{ color: brand.colors.primary }} />, description: 'Generate official academic credentials, certificates, and badges with custom border controls, margins, and direct PNG rendering.', href: '/dashboard/posters', btnLabel: 'Open Poster Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', background: 'linear-gradient(135deg, #FAFBF9 0%, #E5EBE0 100%)', padding: 20, position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}><span style={{ fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: brand.colors.primaryDark, fontWeight: 700 }}>Certificate of Completion</span><h4 style={{ fontSize: 14, margin: '4px 0', color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont }}>Jane Doe</h4><p style={{ fontSize: 9, color: 'var(--brand-text-muted)', margin: 0 }}>Advanced creative automation systems.</p><div style={{ height: 2, width: 40, backgroundColor: brand.colors.primary, margin: '8px auto 0' }} /></div>) },
+                { id: 'resumes', badge: 'GEMINI AI SCANNERS', title: 'ATS Resume Builder', icon: <FileText size={22} style={{ color: brand.colors.primary }} />, description: 'Build print-ready portfolio resumes, upload custom device avatars, and leverage Gemini AI to optimize text for high scoring keyword density.', href: '/dashboard/resumes', btnLabel: 'Open Resume Builder →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: '#fff', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center', position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><div style={{ width: 32, height: 32, borderRadius: '50%', backgroundColor: brand.colors.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}><User size={16} /></div><div style={{ flex: 1 }}><h5 style={{ fontSize: 12, margin: 0, color: 'var(--brand-text-primary)' }}>Dr. Elizabeth Vance</h5><span style={{ fontSize: 9, color: brand.colors.primaryDark, fontWeight: 600 }}>SENIOR DATA ENGINEER</span></div><span style={{ fontSize: 10, fontWeight: 700, color: '#fff', backgroundColor: '#6B8F6B', padding: '3px 8px', borderRadius: 20 }}>94% ATS Match</span></div>) },
+                { id: 'image-studio', badge: 'IMAGEN 3 / GEMINI', title: 'AI Image Creation Studio', icon: <Sparkles size={22} style={{ color: brand.colors.primary }} />, description: 'Synthesize high-resolution artwork, upload custom pictures, upscale frames, or apply AI-based subject transparency extraction.', href: '/dashboard/image-studio', btnLabel: 'Open AI Image Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px', position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><p style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-secondary)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Prompt: "Futuristic smart classroom with holograms..."</p><div style={{ display: 'flex', gap: 6 }}><span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>16:9 Aspect</span><span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>3D Octane</span></div></div>) },
+                { id: 'social-studio', badge: 'VIDEO TIMELINE & PROMOS', title: 'Social & Video Studio', icon: <MonitorPlay size={22} style={{ color: brand.colors.primary }} />, description: 'Generate square social posters and program 15-second vertical video promo reels with automated timeline segment transitions.', href: '/dashboard/social-studio', btnLabel: 'Open Social & Video Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><Play size={12} fill="currentColor" /><div style={{ flex: 1, height: 6, backgroundColor: 'var(--brand-background)', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: '45%', height: '100%', backgroundColor: brand.colors.primary }} /></div><span style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-muted)' }}>00:07s / 15.0s</span></div>) },
+                { id: 'slides', badge: 'AI SYNTHESIS · PPTX EXPORT', title: 'AI Presentation Slide Studio', icon: <Presentation size={22} style={{ color: brand.colors.primary }} />, description: 'Synthesize PDF, DOCX, or text documents into structured slide decks with KPI stat callouts, quote blocks, and instant PPTX/PDF export.', href: '/dashboard/slides', btnLabel: 'Open Slide Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: '#0D1117', color: '#F0F6FC', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 8, fontWeight: 800, color: '#38BDF8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>[DATA INSIGHT]</span><span style={{ fontSize: 11, fontWeight: 700 }}>Quarterly Performance Analysis</span></div><span style={{ fontSize: 13, fontWeight: 900, color: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.15)', padding: '2px 8px', borderRadius: 6 }}>+85%</span></div>) }
+              ]
+            ).concat(
+              // Clone 3
+              [
+                { id: 'posters', badge: 'HTML-TO-IMAGE', title: 'Certificate & Poster Studio', icon: <Palette size={22} style={{ color: brand.colors.primary }} />, description: 'Generate official academic credentials, certificates, and badges with custom border controls, margins, and direct PNG rendering.', href: '/dashboard/posters', btnLabel: 'Open Poster Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', background: 'linear-gradient(135deg, #FAFBF9 0%, #E5EBE0 100%)', padding: 20, position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}><span style={{ fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: brand.colors.primaryDark, fontWeight: 700 }}>Certificate of Completion</span><h4 style={{ fontSize: 14, margin: '4px 0', color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont }}>Jane Doe</h4><p style={{ fontSize: 9, color: 'var(--brand-text-muted)', margin: 0 }}>Advanced creative automation systems.</p><div style={{ height: 2, width: 40, backgroundColor: brand.colors.primary, margin: '8px auto 0' }} /></div>) },
+                { id: 'resumes', badge: 'GEMINI AI SCANNERS', title: 'ATS Resume Builder', icon: <FileText size={22} style={{ color: brand.colors.primary }} />, description: 'Build print-ready portfolio resumes, upload custom device avatars, and leverage Gemini AI to optimize text for high scoring keyword density.', href: '/dashboard/resumes', btnLabel: 'Open Resume Builder →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: '#fff', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center', position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><div style={{ width: 32, height: 32, borderRadius: '50%', backgroundColor: brand.colors.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}><User size={16} /></div><div style={{ flex: 1 }}><h5 style={{ fontSize: 12, margin: 0, color: 'var(--brand-text-primary)' }}>Dr. Elizabeth Vance</h5><span style={{ fontSize: 9, color: brand.colors.primaryDark, fontWeight: 600 }}>SENIOR DATA ENGINEER</span></div><span style={{ fontSize: 10, fontWeight: 700, color: '#fff', backgroundColor: '#6B8F6B', padding: '3px 8px', borderRadius: 20 }}>94% ATS Match</span></div>) },
+                { id: 'image-studio', badge: 'IMAGEN 3 / GEMINI', title: 'AI Image Creation Studio', icon: <Sparkles size={22} style={{ color: brand.colors.primary }} />, description: 'Synthesize high-resolution artwork, upload custom pictures, upscale frames, or apply AI-based subject transparency extraction.', href: '/dashboard/image-studio', btnLabel: 'Open AI Image Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px', position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><p style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-secondary)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Prompt: "Futuristic smart classroom with holograms..."</p><div style={{ display: 'flex', gap: 6 }}><span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>16:9 Aspect</span><span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>3D Octane</span></div></div>) },
+                { id: 'social-studio', badge: 'VIDEO TIMELINE & PROMOS', title: 'Social & Video Studio', icon: <MonitorPlay size={22} style={{ color: brand.colors.primary }} />, description: 'Generate square social posters and program 15-second vertical video promo reels with automated timeline segment transitions.', href: '/dashboard/social-studio', btnLabel: 'Open Social & Video Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><Play size={12} fill="currentColor" /><div style={{ flex: 1, height: 6, backgroundColor: 'var(--brand-background)', borderRadius: 3, overflow: 'hidden' }}><div style={{ width: '45%', height: '100%', backgroundColor: brand.colors.primary }} /></div><span style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-muted)' }}>00:07s / 15.0s</span></div>) },
+                { id: 'slides', badge: 'AI SYNTHESIS · PPTX EXPORT', title: 'AI Presentation Slide Studio', icon: <Presentation size={22} style={{ color: brand.colors.primary }} />, description: 'Synthesize PDF, DOCX, or text documents into structured slide decks with KPI stat callouts, quote blocks, and instant PPTX/PDF export.', href: '/dashboard/slides', btnLabel: 'Open Slide Studio →', mock: (<div style={{ borderRadius: 12, border: '1px solid var(--brand-surface-border)', backgroundColor: '#0D1117', color: '#F0F6FC', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)' }}><div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><span style={{ fontSize: 8, fontWeight: 800, color: '#38BDF8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>[DATA INSIGHT]</span><span style={{ fontSize: 11, fontWeight: 700 }}>Quarterly Performance Analysis</span></div><span style={{ fontSize: 13, fontWeight: 900, color: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.15)', padding: '2px 8px', borderRadius: 6 }}>+85%</span></div>) }
+              ]
+            ).map((card, idx) => {
+              const isCardActive = (idx % 5) === activeCardIndex;
+              return (
+                <div
+                  key={`${card.id}-${idx}`}
+                  className="card"
+                  style={{
+                    padding: 32,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    minHeight: 360,
+                    flex: isMobile ? '0 0 100%' : '0 0 calc(50% - 12px)',
+                    opacity: isCardActive ? 1 : 0.45,
+                    filter: isCardActive ? 'none' : 'blur(2.5px)',
+                    transform: isCardActive ? 'scale(1.025)' : 'scale(0.975)',
+                    borderColor: isCardActive ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
+                    boxShadow: isCardActive ? 'var(--shadow-lg), 0 0 0 1px var(--brand-primary)' : 'var(--shadow-sm)',
+                    transition: 'all 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
+                    willChange: 'transform, filter, opacity',
+                  }}
+                >
+                  <div>
+                    <span className="badge inline-flex" style={{ backgroundColor: `${brand.colors.primary}15`, color: brand.colors.primary, border: `1px solid ${brand.colors.primary}30`, marginBottom: '14px' }}>
+                      {card.badge}
+                    </span>
+                    <h3 style={{ fontFamily: brand.typography.headingFont, fontSize: 22, fontWeight: 700, margin: '0 0 10px', color: 'var(--brand-text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {card.icon} {card.title}
+                    </h3>
+                    <p style={{ fontSize: 13.5, color: 'var(--brand-text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
+                      {card.description}
+                    </p>
+                  </div>
 
-              {/* Mock View */}
-              <div style={{
-                borderRadius: 12, border: '1px solid var(--brand-surface-border)',
-                background: 'linear-gradient(135deg, #FAFBF9 0%, #E5EBE0 100%)',
-                padding: 20, position: 'relative', marginBottom: 24,
-                boxShadow: 'var(--shadow-sm)', textAlign: 'center'
-              }}>
-                <span style={{ fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: brand.colors.primaryDark, fontWeight: 700 }}>Certificate of Completion</span>
-                <h4 style={{ fontSize: 14, margin: '4px 0', color: 'var(--brand-text-primary)', fontFamily: brand.typography.headingFont }}>Jane Doe</h4>
-                <p style={{ fontSize: 9, color: 'var(--brand-text-muted)', margin: 0 }}>Advanced creative automation systems.</p>
-                <div style={{ height: 2, width: 40, backgroundColor: brand.colors.primary, margin: '8px auto 0' }} />
-              </div>
+                  {card.mock}
 
-              <Link href={user ? "/dashboard/posters" : "/login"} className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', fontSize: 13 }}>
-                Open Poster Studio →
-              </Link>
-            </div>
-
-            {/* Container 2: Resume Builder */}
-            <div
-              className="card"
-              style={{
-                padding: 32,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                minHeight: 360,
-                flex: isMobile ? '0 0 100%' : '0 0 calc(50% - 12px)',
-                opacity: activeIndex === 1 ? 1 : 0.45,
-                filter: activeIndex === 1 ? 'none' : 'blur(2.5px)',
-                transform: activeIndex === 1 ? 'scale(1.025)' : 'scale(0.975)',
-                borderColor: activeIndex === 1 ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
-                boxShadow: activeIndex === 1 ? 'var(--shadow-lg), 0 0 0 1px var(--brand-primary)' : 'var(--shadow-sm)',
-                transition: 'all 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                willChange: 'transform, filter, opacity',
-              }}
-            >
-              <div>
-                <span className="badge inline-flex" style={{ backgroundColor: `${brand.colors.primary}15`, color: brand.colors.primary, border: `1px solid ${brand.colors.primary}30`, marginBottom: '14px' }}>
-                  GEMINI AI SCANNERS
-                </span>
-                <h3 style={{ fontFamily: brand.typography.headingFont, fontSize: 22, fontWeight: 700, margin: '0 0 10px', color: 'var(--brand-text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <FileText size={22} style={{ color: brand.colors.primary }} /> ATS Resume Builder
-                </h3>
-                <p style={{ fontSize: 13.5, color: 'var(--brand-text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-                  Build print-ready portfolio resumes, upload custom device avatars, and leverage Gemini AI to optimize text for high scoring keyword density.
-                </p>
-              </div>
-
-              {/* Mock View */}
-              <div style={{
-                borderRadius: 12, border: '1px solid var(--brand-surface-border)',
-                backgroundColor: '#fff', padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'center',
-                position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
-              }}>
-                <div style={{ width: 32, height: 32, borderRadius: '50%', backgroundColor: brand.colors.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}><User size={16} /></div>
-                <div style={{ flex: 1 }}>
-                  <h5 style={{ fontSize: 12, margin: 0, color: 'var(--brand-text-primary)' }}>Dr. Elizabeth Vance</h5>
-                  <span style={{ fontSize: 9, color: brand.colors.primaryDark, fontWeight: 600 }}>SENIOR DATA ENGINEER</span>
+                  <Link href={user ? card.href : "/login"} className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', fontSize: 13 }}>
+                    {card.btnLabel}
+                  </Link>
                 </div>
-                <span style={{ fontSize: 10, fontWeight: 700, color: '#fff', backgroundColor: '#6B8F6B', padding: '3px 8px', borderRadius: 20 }}>94% ATS Match</span>
-              </div>
-
-              <Link href={user ? "/dashboard/resumes" : "/login"} className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', fontSize: 13 }}>
-                Open Resume Builder →
-              </Link>
-            </div>
-
-            {/* Container 3: AI Image Studio */}
-            <div
-              className="card"
-              style={{
-                padding: 32,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                minHeight: 360,
-                flex: isMobile ? '0 0 100%' : '0 0 calc(50% - 12px)',
-                opacity: activeIndex === 2 ? 1 : 0.45,
-                filter: activeIndex === 2 ? 'none' : 'blur(2.5px)',
-                transform: activeIndex === 2 ? 'scale(1.025)' : 'scale(0.975)',
-                borderColor: activeIndex === 2 ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
-                boxShadow: activeIndex === 2 ? 'var(--shadow-lg), 0 0 0 1px var(--brand-primary)' : 'var(--shadow-sm)',
-                transition: 'all 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                willChange: 'transform, filter, opacity',
-              }}
-            >
-              <div>
-                <span className="badge inline-flex" style={{ backgroundColor: `${brand.colors.primary}15`, color: brand.colors.primary, border: `1px solid ${brand.colors.primary}30`, marginBottom: '14px' }}>
-                  IMAGEN 3 / GEMINI
-                </span>
-                <h3 style={{ fontFamily: brand.typography.headingFont, fontSize: 22, fontWeight: 700, margin: '0 0 10px', color: 'var(--brand-text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Sparkles size={22} style={{ color: brand.colors.primary }} /> AI Image Creation Studio
-                </h3>
-                <p style={{ fontSize: 13.5, color: 'var(--brand-text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-                  Synthesize high-resolution artwork, upload custom pictures, upscale frames, or apply AI-based subject transparency extraction.
-                </p>
-              </div>
-
-              {/* Mock View */}
-              <div style={{
-                borderRadius: 12, border: '1px solid var(--brand-surface-border)',
-                backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px',
-                position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
-              }}>
-                <p style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-secondary)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  Prompt: "Futuristic smart classroom with holograms..."
-                </p>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>16:9 Aspect</span>
-                  <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.05)', color: 'var(--brand-text-muted)' }}>3D Octane</span>
-                </div>
-              </div>
-
-              <Link href={user ? "/dashboard/image-studio" : "/login"} className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', fontSize: 13 }}>
-                Open AI Image Studio →
-              </Link>
-            </div>
-
-            {/* Container 4: Social Studio */}
-            <div
-              className="card"
-              style={{
-                padding: 32,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                minHeight: 360,
-                flex: isMobile ? '0 0 100%' : '0 0 calc(50% - 12px)',
-                opacity: activeIndex === 3 ? 1 : 0.45,
-                filter: activeIndex === 3 ? 'none' : 'blur(2.5px)',
-                transform: activeIndex === 3 ? 'scale(1.025)' : 'scale(0.975)',
-                borderColor: activeIndex === 3 ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
-                boxShadow: activeIndex === 3 ? 'var(--shadow-lg), 0 0 0 1px var(--brand-primary)' : 'var(--shadow-sm)',
-                transition: 'all 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                willChange: 'transform, filter, opacity',
-              }}
-            >
-              <div>
-                <span className="badge inline-flex" style={{ backgroundColor: `${brand.colors.primary}15`, color: brand.colors.primary, border: `1px solid ${brand.colors.primary}30`, marginBottom: '14px' }}>
-                  VIDEO TIMELINE & PROMOS
-                </span>
-                <h3 style={{ fontFamily: brand.typography.headingFont, fontSize: 22, fontWeight: 700, margin: '0 0 10px', color: 'var(--brand-text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <MonitorPlay size={22} style={{ color: brand.colors.primary }} /> Social & Video Studio
-                </h3>
-                <p style={{ fontSize: 13.5, color: 'var(--brand-text-secondary)', lineHeight: 1.6, marginBottom: 20 }}>
-                  Generate square social posters and program 15-second vertical video promo reels with automated timeline segment transitions.
-                </p>
-              </div>
-
-              {/* Mock View */}
-              <div style={{
-                borderRadius: 12, border: '1px solid var(--brand-surface-border)',
-                backgroundColor: 'var(--brand-surface-elevated)', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                position: 'relative', marginBottom: 24, boxShadow: 'var(--shadow-sm)'
-              }}>
-                <Play size={12} fill="currentColor" />
-                <div style={{ flex: 1, height: 6, backgroundColor: 'var(--brand-background)', borderRadius: 3, overflow: 'hidden' }}>
-                  <div style={{ width: '45%', height: '100%', backgroundColor: brand.colors.primary }} />
-                </div>
-                <span style={{ fontSize: 10.5, fontFamily: 'monospace', color: 'var(--brand-text-muted)' }}>00:07s / 15.0s</span>
-              </div>
-
-              <Link href={user ? "/dashboard/social-studio" : "/login"} className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', fontSize: 13 }}>
-                Open Social & Video Studio →
-              </Link>
-            </div>
+              );
+            })}
           </div>
         </div>
 
         {/* Pagination Dots */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 16 }}>
-          {[0, 1, 2, 3].map((idx) => (
+          {[0, 1, 2, 3, 4].map((idx) => (
             <button
               key={idx}
-              onClick={() => setActiveIndex(idx)}
+              onClick={() => handleDotClick(idx)}
               style={{
-                width: idx === activeIndex ? 24 : 8,
+                width: idx === activeCardIndex ? 24 : 8,
                 height: 8,
                 borderRadius: 4,
-                backgroundColor: idx === activeIndex ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
+                backgroundColor: idx === activeCardIndex ? 'var(--brand-primary)' : 'var(--brand-surface-border)',
                 border: 'none',
                 cursor: 'pointer',
                 transition: 'all 0.3s ease',

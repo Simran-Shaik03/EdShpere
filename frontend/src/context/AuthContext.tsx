@@ -23,7 +23,8 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 const SESSION_KEY = 'edsphere:auth:user';
 const TOKEN_KEY = 'edsphere:auth:token';
-const API_URL = 'http://localhost:4000/api';
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+const API_URL = `${BACKEND_URL.replace(/\/$/, '')}/api`;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();

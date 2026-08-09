@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost:4000/api';
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+const API_URL = `${BACKEND_URL.replace(/\/$/, '')}/api`;
 const TOKEN_KEY = 'edsphere:auth:token';
 
 export interface WorkspaceAssetPayload {

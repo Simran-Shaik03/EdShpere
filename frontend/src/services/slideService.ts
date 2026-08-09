@@ -16,12 +16,15 @@ export interface SlidePresentation {
   slides: SlideItem[];
 }
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+const API_URL = `${BACKEND_URL.replace(/\/$/, '')}/api`;
+
 export const slideService = {
   async extractTextFromFile(file: File): Promise<string> {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await fetch('http://localhost:4000/api/slides/extract-file', {
+    const response = await fetch(`${API_URL}/slides/extract-file`, {
       method: 'POST',
       body: formData,
     });
@@ -39,7 +42,7 @@ export const slideService = {
     text: string,
     options: { slideCount: string; tone: string; apiKey?: string }
   ): Promise<SlidePresentation> {
-    const response = await fetch('http://localhost:4000/api/slides/generate', {
+    const response = await fetch(`${API_URL}/slides/generate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
