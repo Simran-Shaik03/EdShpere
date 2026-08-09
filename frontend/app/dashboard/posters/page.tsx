@@ -14,6 +14,7 @@ import ExportRegistry, {
 import CodeEditor from '@/components/shared/CodeEditor';
 import PreFlightAlert from '@/components/shared/PreFlightAlert';
 import { Save, Download, Upload, Edit3, Code2, ShieldCheck, BookMarked } from 'lucide-react';
+import { KnobSlider } from '@/components/posters/KnobSlider';
 
 // ──────────────────────────────────────────────────────────────
 //  Defaults
@@ -58,36 +59,6 @@ const ASPECT_OPTIONS: { value: AspectRatio; label: string }[] = [
 ];
 
 // ──────────────────────────────────────────────────────────────
-//  Knob Slider
-// ──────────────────────────────────────────────────────────────
-function KnobSlider({ label, value, min, max, step = 1, onChange, unit = '' }: {
-  label: string; value: number; min: number; max: number;
-  step?: number; onChange: (v: number) => void; unit?: string;
-}) {
-  const { brand } = useBrand();
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-        <span className="label" style={{ marginBottom: 0 }}>{label}</span>
-        <span style={{ fontSize: 11, fontWeight: 600, color: brand.colors.primary, fontFamily: brand.typography.monoFont }}>
-          {value}{unit}
-        </span>
-      </div>
-      <input
-        type="range" min={min} max={max} step={step} value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        style={{
-          width: '100%', height: 4, borderRadius: 2,
-          appearance: 'none', cursor: 'pointer', outline: 'none',
-          background: `linear-gradient(90deg, ${brand.colors.primary} 0%, ${brand.colors.primary} ${((value - min) / (max - min)) * 100}%, var(--brand-surface-border) ${((value - min) / (max - min)) * 100}%, var(--brand-surface-border) 100%)`,
-          accentColor: brand.colors.primary,
-        }}
-      />
-    </div>
-  );
-}
-
-// ──────────────────────────────────────────────────────────────
 //  Page
 // ──────────────────────────────────────────────────────────────
 export default function PostersPage() {
@@ -97,7 +68,7 @@ export default function PostersPage() {
 
   const [posterData, setPosterData] = useState<PosterData>({
     ...DEFAULT_POSTER_DATA,
-    verificationCode: generateVerificationCode(brand.assets.verificationPrefix),
+    verificationCode: '', // Generated client-side in useEffect to avoid SSR hydration mismatch
   });
   const [knobs, setKnobs] = useState<MicroKnobs>(DEFAULT_KNOBS);
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1');
@@ -190,6 +161,15 @@ export default function PostersPage() {
       }
     }
   }, [updateField]);
+
+  // Generate the verification code on the client only (Math.random() must not run during SSR)
+  React.useEffect(() => {
+    setPosterData((prev) => ({
+      ...prev,
+      verificationCode: generateVerificationCode(brand.assets.verificationPrefix),
+    }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run once on mount — brand prefix is stable
 
   const handleExport = useCallback(async () => {
     if (!canvasRef.current) return;
@@ -689,14 +669,14 @@ export default function PostersPage() {
                 {/* Knobs */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
                   <p className="section-overline" style={{ fontSize: 10 }}>Adjustments</p>
-                  <KnobSlider label="Padding X" value={knobs.paddingX} min={24} max={120} onChange={(v) => updateKnob('paddingX', v)} unit="px" />
-                  <KnobSlider label="Padding Y" value={knobs.paddingY} min={24} max={120} onChange={(v) => updateKnob('paddingY', v)} unit="px" />
-                  <KnobSlider label="Title Size" value={knobs.titleSize} min={32} max={120} onChange={(v) => updateKnob('titleSize', v)} unit="px" />
-                  <KnobSlider label="Name Size" value={knobs.nameSize} min={40} max={140} onChange={(v) => updateKnob('nameSize', v)} unit="px" />
-                  <KnobSlider label="Body Size" value={knobs.bodySize} min={14} max={48} onChange={(v) => updateKnob('bodySize', v)} unit="px" />
-                  <KnobSlider label="Line Height" value={knobs.lineHeight} min={1.0} max={2.5} step={0.05} onChange={(v) => updateKnob('lineHeight', v)} />
-                  <KnobSlider label="Border Radius" value={knobs.borderRadius} min={0} max={60} onChange={(v) => updateKnob('borderRadius', v)} unit="px" />
-                  <KnobSlider label="BG Angle" value={knobs.bgGradientAngle} min={0} max={360} onChange={(v) => updateKnob('bgGradientAngle', v)} unit="°" />
+                  <KnobSlider brand={brand} label="Padding X" value={knobs.paddingX} min={24} max={120} onChange={(v) => updateKnob('paddingX', v)} unit="px" />
+                  <KnobSlider brand={brand} label="Padding Y" value={knobs.paddingY} min={24} max={120} onChange={(v) => updateKnob('paddingY', v)} unit="px" />
+                  <KnobSlider brand={brand} label="Title Size" value={knobs.titleSize} min={32} max={120} onChange={(v) => updateKnob('titleSize', v)} unit="px" />
+                  <KnobSlider brand={brand} label="Name Size" value={knobs.nameSize} min={40} max={140} onChange={(v) => updateKnob('nameSize', v)} unit="px" />
+                  <KnobSlider brand={brand} label="Body Size" value={knobs.bodySize} min={14} max={48} onChange={(v) => updateKnob('bodySize', v)} unit="px" />
+                  <KnobSlider brand={brand} label="Line Height" value={knobs.lineHeight} min={1.0} max={2.5} step={0.05} onChange={(v) => updateKnob('lineHeight', v)} />
+                  <KnobSlider brand={brand} label="Border Radius" value={knobs.borderRadius} min={0} max={60} onChange={(v) => updateKnob('borderRadius', v)} unit="px" />
+                  <KnobSlider brand={brand} label="BG Angle" value={knobs.bgGradientAngle} min={0} max={360} onChange={(v) => updateKnob('bgGradientAngle', v)} unit="°" />
 
                   {/* Background Image Controls — only shown when a bg image is active */}
                   {posterData.bgOverride && (
@@ -738,12 +718,12 @@ export default function PostersPage() {
                           </div>
                         </div>
                         {knobs.bgBlur > 0 && (
-                          <KnobSlider label="Blur Amount" value={knobs.bgBlur} min={1} max={30} onChange={(v) => updateKnob('bgBlur', v)} unit="px" />
+                          <KnobSlider brand={brand} label="Blur Amount" value={knobs.bgBlur} min={1} max={30} onChange={(v) => updateKnob('bgBlur', v)} unit="px" />
                         )}
                       </div>
 
                       {/* Dim overlay slider */}
-                      <KnobSlider label="Background Dim" value={knobs.bgDimOpacity} min={0} max={90} onChange={(v) => updateKnob('bgDimOpacity', v)} unit="%" />
+                      <KnobSlider brand={brand} label="Background Dim" value={knobs.bgDimOpacity} min={0} max={90} onChange={(v) => updateKnob('bgDimOpacity', v)} unit="%" />
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: -8 }}>
                         <span style={{ fontSize: 9.5, color: 'var(--brand-text-muted)', fontFamily: brand.typography.bodyFont }}>Raw image</span>
                         <span style={{ fontSize: 9.5, color: 'var(--brand-text-muted)', fontFamily: brand.typography.bodyFont }}>Very dark</span>
@@ -779,7 +759,7 @@ export default function PostersPage() {
                     ))}
                   </div>
                   {knobs.showBorder && (
-                    <KnobSlider label="Border Opacity" value={knobs.borderOpacity} min={5} max={100} onChange={(v) => updateKnob('borderOpacity', v)} unit="%" />
+                    <KnobSlider brand={brand} label="Border Opacity" value={knobs.borderOpacity} min={5} max={100} onChange={(v) => updateKnob('borderOpacity', v)} unit="%" />
                   )}
                 </div>
               </div>

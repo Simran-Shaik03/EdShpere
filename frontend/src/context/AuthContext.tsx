@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 
 export interface User {
   id: string;
@@ -31,6 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const logoutInProgress = React.useRef(false);
 
   // Initialize and load session
   useEffect(() => {
@@ -53,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Sync Google Session with Backend
   useEffect(() => {
     const syncGoogleSession = async () => {
+      if (logoutInProgress.current) return;
       if (session?.user && session.user.email && !token) {
         setIsSyncing(true);
         try {
@@ -128,10 +130,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async (): Promise<void> => {
+    logoutInProgress.current = true;
     localStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
     setToken(null);
+    await signOut({ redirect: false });
+    window.location.href = '/login';
   }, []);
 
   const resetPassword = useCallback(async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {

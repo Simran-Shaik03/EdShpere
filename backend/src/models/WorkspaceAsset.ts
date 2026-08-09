@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type AssetType = 'poster' | 'resume' | 'image' | 'certificate' | 'badge' | 'social_post' | 'reel';
+export type AssetType = 'poster' | 'resume' | 'image' | 'certificate' | 'badge' | 'social_post' | 'reel' | 'slide';
 
 export interface IWorkspaceAsset extends Document {
   userId: mongoose.Types.ObjectId;
@@ -17,7 +17,7 @@ const WorkspaceAssetSchema: Schema = new Schema({
   assetType: {
     type: String,
     required: true,
-    enum: ['poster', 'resume', 'image', 'certificate', 'badge', 'social_post', 'reel'],
+    enum: ['poster', 'resume', 'image', 'certificate', 'badge', 'social_post', 'reel', 'slide'],
   },
   name: { type: String, default: 'Untitled Asset' },
   payload: { type: Schema.Types.Mixed, required: true },

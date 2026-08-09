@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useBrand } from '@/context/BrandContext';
+import { useAuth } from '@/context/AuthContext';
+import { workspaceService } from '@/services/workspaceService';
 import { Scissors, Zap, RefreshCw, Download, Upload, Heart, Trash2, Award, FileText, Library, Search, Sparkles, GraduationCap } from 'lucide-react';
 import PosterCanvas from '@/components/posters/PosterCanvas';
 
@@ -161,61 +163,94 @@ export default function ImageStudioPage() {
   // Interactive mockups tabs
   const [integrationTab, setIntegrationTab] = useState<'poster' | 'resume'>('poster');
 
+  const { user } = useAuth();
+  const userStorageKey = user ? `edsphere-image-gallery_${user.id}` : 'edsphere-image-gallery_guest';
+
   // ──────────────────────────────────────────────────────────────
-  //  Load and Save Gallery (localStorage)
+  //  Load and Save Gallery (User-Scoped & MongoDB Backend)
   // ──────────────────────────────────────────────────────────────
-  useEffect(() => {
+  const loadUserGallery = useCallback(async () => {
+    let localItems: GalleryItem[] = [];
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('edsphere-image-gallery');
+      const stored = localStorage.getItem(userStorageKey);
       if (stored) {
         try {
-          const parsed = JSON.parse(stored);
-          setGallery(parsed);
-          if (parsed.length > 0) {
-            setCurrentImage(parsed[0].url);
-            setOriginalImage(parsed[0].url);
-            setIsBgRemoved(parsed[0].bgRemoved);
-            setUpscaleLevel(parsed[0].upscaled ? 4 : 1);
-          }
-        } catch (e) {
-          console.error('Error loading gallery', e);
+          localItems = JSON.parse(stored);
+        } catch {
+          // Ignore
         }
-      } else {
-        // Populate gallery with default pre-generated assets so the page looks ready
-        const defaults: GalleryItem[] = [
-          {
-            id: 'default-1',
-            prompt: 'Create a futuristic smart classroom',
-            enhancedPrompt: 'A futuristic smart classroom with floating holographic screens, interactive quantum desks, warm ambient volumetric lighting, photorealistic 8k',
-            style: 'realistic',
-            aspectRatio: '16:9',
-            resolution: '1920x1080',
-            url: PRE_GENERATED_ASSETS.classroom,
-            isFavorite: true,
-            bgRemoved: false,
-            upscaled: false,
-            timestamp: new Date(Date.now() - 3600000 * 2).toLocaleString(),
-          },
-          {
-            id: 'default-2',
-            prompt: 'Design a professional LinkedIn cover image',
-            enhancedPrompt: 'A professional LinkedIn cover image, minimalist and elegant dark abstract geometric background, subtle gradients, thin glowing lines',
-            style: 'minimalist',
-            aspectRatio: '16:9',
-            resolution: '1920x1080',
-            url: PRE_GENERATED_ASSETS.linkedin,
-            isFavorite: false,
-            bgRemoved: false,
-            upscaled: false,
-            timestamp: new Date(Date.now() - 3600000).toLocaleString(),
-          },
-        ];
-        setGallery(defaults);
-        setCurrentImage(defaults[0].url);
-        setOriginalImage(defaults[0].url);
       }
     }
-  }, []);
+
+    try {
+      const remoteAssets = await workspaceService.getAssets();
+      const imageAssets = remoteAssets.filter((a: any) => a.assetType === 'image');
+      if (imageAssets.length > 0) {
+        const remoteItems: GalleryItem[] = imageAssets.map((a: any) => ({
+          id: a._id,
+          prompt: a.payload.prompt || a.name,
+          enhancedPrompt: a.payload.enhancedPrompt || a.payload.prompt,
+          style: a.payload.style || 'realistic',
+          aspectRatio: a.payload.aspectRatio || '16:9',
+          resolution: a.payload.resolution || '1920x1080',
+          url: a.thumbnailUrl || a.payload.url,
+          isFavorite: a.payload.isFavorite || false,
+          bgRemoved: a.payload.bgRemoved || false,
+          upscaled: a.payload.upscaled || false,
+          timestamp: new Date(a.updatedAt || a.createdAt).toLocaleString(),
+        }));
+        setGallery(remoteItems);
+        setCurrentImage(remoteItems[0].url);
+        setOriginalImage(remoteItems[0].url);
+        localStorage.setItem(userStorageKey, JSON.stringify(remoteItems));
+        return;
+      }
+    } catch {
+      // Degrade to local items
+    }
+
+    if (localItems.length > 0) {
+      setGallery(localItems);
+      setCurrentImage(localItems[0].url);
+      setOriginalImage(localItems[0].url);
+    } else {
+      const defaults: GalleryItem[] = [
+        {
+          id: 'default-1',
+          prompt: 'Create a futuristic smart classroom',
+          enhancedPrompt: 'A futuristic smart classroom with floating holographic screens, interactive quantum desks, warm ambient volumetric lighting, photorealistic 8k',
+          style: 'realistic',
+          aspectRatio: '16:9',
+          resolution: '1920x1080',
+          url: PRE_GENERATED_ASSETS.classroom,
+          isFavorite: true,
+          bgRemoved: false,
+          upscaled: false,
+          timestamp: new Date(Date.now() - 3600000 * 2).toLocaleString(),
+        },
+        {
+          id: 'default-2',
+          prompt: 'Design a professional LinkedIn cover image',
+          enhancedPrompt: 'A professional LinkedIn cover image, minimalist and elegant dark abstract geometric background, subtle gradients, thin glowing lines',
+          style: 'minimalist',
+          aspectRatio: '16:9',
+          resolution: '1920x1080',
+          url: PRE_GENERATED_ASSETS.linkedin,
+          isFavorite: false,
+          bgRemoved: false,
+          upscaled: false,
+          timestamp: new Date(Date.now() - 3600000).toLocaleString(),
+        },
+      ];
+      setGallery(defaults);
+      setCurrentImage(defaults[0].url);
+      setOriginalImage(defaults[0].url);
+    }
+  }, [userStorageKey]);
+
+  useEffect(() => {
+    loadUserGallery();
+  }, [loadUserGallery]);
 
   useEffect(() => {
     let active = true;
@@ -257,9 +292,25 @@ export default function ImageStudioPage() {
   }, [searchQuery]);
 
 
-  const saveGalleryToStorage = (updated: GalleryItem[]) => {
+  const saveGalleryToStorage = async (updated: GalleryItem[]) => {
     setGallery(updated);
-    localStorage.setItem('edsphere-image-gallery', JSON.stringify(updated));
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(userStorageKey, JSON.stringify(updated));
+    }
+    if (updated.length > 0) {
+      const latest = updated[0];
+      try {
+        await workspaceService.saveAsset({
+          id: latest.id.startsWith('default-') || latest.id.startsWith('uploaded-') ? undefined : latest.id,
+          assetType: 'image',
+          name: latest.prompt,
+          payload: latest,
+          thumbnailUrl: latest.url,
+        });
+      } catch (e) {
+        console.warn('Backend image save failed:', e);
+      }
+    }
   };
 
   const handleGalleryImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

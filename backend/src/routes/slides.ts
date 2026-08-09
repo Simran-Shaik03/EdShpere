@@ -48,12 +48,19 @@ router.post('/generate', async (req: any, res: any) => {
     let parsed: any = null;
 
     const prompt = `
-      You are an expert presentation creator. Your task is to extract key information from the provided text and organize it into a structured slide presentation.
+      You are an expert presentation designer and data synthesizer. Your task is to extract key insights, statistics, and takeaways from the provided text and organize them into a visually diverse, high-impact slide presentation.
       
       Requirements:
       - Tone: ${tone || 'Professional'}
-      - Slide Count: ${slideCount === 'Auto' ? 'Decide based on content length, usually 5-15 slides' : `Exactly ${slideCount} slides`}
+      - Slide Count: ${slideCount === 'Auto' ? 'Decide based on content length, usually 5-10 slides' : `Exactly ${slideCount} slides`}
       
+      Use a variety of slide types to make the presentation dynamic:
+      - "title": Cover slide with presentation title and subtitle.
+      - "content": Standard takeaway slide with structured bullet points and a category tag.
+      - "stat": Highlight major metrics, numerical data, or key percentages (include "statValue" e.g. "85%", "$4.2M", "10X" and "statLabel").
+      - "quote": Feature an impactful core insight or quote (include "subtitle" as the quote and "quoteAuthor" as attribution).
+      - "closing": Conclusion slide.
+
       Structure the output exactly as JSON:
       {
         "presentationTitle": "Main Title of the Presentation",
@@ -61,18 +68,37 @@ router.post('/generate', async (req: any, res: any) => {
           {
             "type": "title",
             "title": "Main Title",
-            "subtitle": "Optional subtitle"
+            "subtitle": "Subtitle or summary description",
+            "categoryTag": "EXECUTIVE SUMMARY"
           },
           {
             "type": "content",
             "title": "Topic Title",
-            "bullets": ["Point 1", "Point 2", "Point 3"],
+            "categoryTag": "KEY TAKEAWAY",
+            "bullets": ["Structured insight 1", "Structured insight 2", "Structured insight 3"],
             "speakerNotes": "Details for the presenter"
           },
           {
+            "type": "stat",
+            "title": "Metric Highlight Title",
+            "categoryTag": "DATA INSIGHT",
+            "statValue": "+84%",
+            "statLabel": "Increase in Productivity",
+            "subtitle": "Brief explanation of the metric impact",
+            "speakerNotes": "Details on data source"
+          },
+          {
+            "type": "quote",
+            "title": "Core Strategic Insight",
+            "categoryTag": "KEY INSIGHT",
+            "subtitle": "The exact quote or primary core finding from the document",
+            "quoteAuthor": "Source Document / Executive Report"
+          },
+          {
             "type": "closing",
-            "title": "Thank You",
-            "subtitle": "Any closing remarks"
+            "title": "Conclusion & Next Steps",
+            "categoryTag": "SUMMARY",
+            "subtitle": "Key takeaway wrap-up"
           }
         ]
       }

@@ -1,10 +1,14 @@
 export interface SlideItem {
-  type: 'title' | 'content' | 'closing';
+  type: 'title' | 'content' | 'stat' | 'quote' | 'closing';
   title: string;
   subtitle?: string;
   bullets?: string[];
   speakerNotes?: string;
   imageUrl?: string;
+  categoryTag?: string;
+  statValue?: string;
+  statLabel?: string;
+  quoteAuthor?: string;
 }
 
 export interface SlidePresentation {

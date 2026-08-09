@@ -2,7 +2,7 @@ const API_URL = 'http://localhost:4000/api';
 const TOKEN_KEY = 'edsphere:auth:token';
 
 export interface WorkspaceAssetPayload {
-  assetType: 'poster' | 'resume' | 'image' | 'certificate';
+  assetType: 'poster' | 'resume' | 'image' | 'certificate' | 'badge' | 'social_post' | 'reel' | 'slide';
   name: string;
   payload: any;
   thumbnailUrl?: string;

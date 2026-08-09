@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useBrand } from '@/context/BrandContext';
+import { useAuth } from '@/context/AuthContext';
+import { workspaceService } from '@/services/workspaceService';
 import { FileText, Download, Wand2, Plus, GripVertical, Settings2, Upload, Loader2, Presentation, Save, Trash2, Edit3, Bookmark, Check, BookMarked } from 'lucide-react';
 import { slideService, SlidePresentation, SlideItem } from '@/services/slideService';
 import SlideCard from '@/components/slides/SlideCard';
@@ -24,6 +26,7 @@ export interface SavedDeck {
 
 export default function SlideStudioPage() {
   const { brand } = useBrand();
+  const { user } = useAuth();
 
   // Navigation Tab State
   const [activeTab, setActiveTab] = useState<'create' | 'saved'>('create');
@@ -59,23 +62,52 @@ export default function SlideStudioPage() {
   
   const deckRef = useRef<HTMLDivElement>(null);
 
-  // Load saved decks from localStorage on mount
-  useEffect(() => {
+  // User-scoped LocalStorage Key
+  const userStorageKey = user ? `edsphere_saved_slides_${user.id}` : 'edsphere_saved_slides_guest';
+
+  // Load saved decks from MongoDB backend & user-scoped LocalStorage
+  const loadUserDecks = useCallback(async () => {
+    let localDecks: SavedDeck[] = [];
     try {
-      const stored = localStorage.getItem('edsphere_saved_slides');
+      const stored = localStorage.getItem(userStorageKey);
       if (stored) {
-        setSavedDecks(JSON.parse(stored));
+        localDecks = JSON.parse(stored);
       }
     } catch (e) {
-      console.error('Failed to load saved decks:', e);
+      console.error('Failed to load local saved decks:', e);
     }
-  }, []);
 
-  // Sync saved decks to localStorage
+    try {
+      const backendAssets = await workspaceService.getAssets();
+      const slideAssets = backendAssets.filter((a: any) => a.assetType === 'slide');
+      if (slideAssets.length > 0) {
+        const remoteDecks: SavedDeck[] = slideAssets.map((a: any) => ({
+          id: a._id,
+          presentationTitle: a.name || a.payload.presentationTitle,
+          presentation: a.payload.presentation || a.payload,
+          theme: a.payload.theme || { bgColor: '#1a1a2e', accentColor: '#6c47ff', textColor: '#ffffff', fontFamily: 'Inter, sans-serif' },
+          createdAt: new Date(a.updatedAt || a.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        }));
+        setSavedDecks(remoteDecks);
+        localStorage.setItem(userStorageKey, JSON.stringify(remoteDecks));
+        return;
+      }
+    } catch {
+      // Degrade to local decks if backend fetch fails
+    }
+
+    setSavedDecks(localDecks);
+  }, [userStorageKey]);
+
+  useEffect(() => {
+    loadUserDecks();
+  }, [loadUserDecks]);
+
+  // Sync saved decks to user-scoped localStorage
   const persistSavedDecks = (decks: SavedDeck[]) => {
     setSavedDecks(decks);
     try {
-      localStorage.setItem('edsphere_saved_slides', JSON.stringify(decks));
+      localStorage.setItem(userStorageKey, JSON.stringify(decks));
     } catch (e) {
       console.error('Failed to save decks:', e);
     }
@@ -132,8 +164,8 @@ export default function SlideStudioPage() {
     setPresentation({ ...presentation, slides: newSlides });
   };
 
-  // SAVE DECK
-  const handleSaveDeck = () => {
+  // SAVE DECK TO USER BACKEND WORKSPACE
+  const handleSaveDeck = async () => {
     if (!presentation) return;
 
     const deckId = currentDeckId || `deck_${Date.now()}`;
@@ -145,7 +177,21 @@ export default function SlideStudioPage() {
       createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     };
 
-    const existingIndex = savedDecks.findIndex(d => d.id === deckId);
+    try {
+      const savedAsset = await workspaceService.saveAsset({
+        id: currentDeckId ? currentDeckId : undefined,
+        assetType: 'slide',
+        name: presentation.presentationTitle,
+        payload: newDeck
+      });
+      if (savedAsset && savedAsset._id) {
+        newDeck.id = savedAsset._id;
+      }
+    } catch (e) {
+      console.warn('Backend save failed, saved locally:', e);
+    }
+
+    const existingIndex = savedDecks.findIndex(d => d.id === deckId || d.id === newDeck.id);
     let updatedList: SavedDeck[];
 
     if (existingIndex >= 0) {
@@ -155,9 +201,9 @@ export default function SlideStudioPage() {
       updatedList = [newDeck, ...savedDecks];
     }
 
-    setCurrentDeckId(deckId);
+    setCurrentDeckId(newDeck.id);
     persistSavedDecks(updatedList);
-    showNotification('success', 'Presentation saved successfully!');
+    showNotification('success', 'Presentation saved to your workspace!');
   };
 
   // LOAD DECK FOR EDITING/PREVIEWING
@@ -171,9 +217,14 @@ export default function SlideStudioPage() {
     showNotification('success', `Loaded "${deck.presentationTitle}"`);
   };
 
-  // DELETE DECK
-  const handleDeleteDeck = (id: string, e: React.MouseEvent) => {
+  // DELETE DECK FROM BACKEND WORKSPACE
+  const handleDeleteDeck = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    try {
+      await workspaceService.deleteAsset(id);
+    } catch {
+      // Ignore backend delete failure for local-only items
+    }
     const updated = savedDecks.filter(d => d.id !== id);
     persistSavedDecks(updated);
     if (currentDeckId === id) {
@@ -207,6 +258,32 @@ export default function SlideStudioPage() {
           slideObj.addText(slide.subtitle, {
             x: 1, y: 3.5, w: 8, h: 1,
             fontSize: 24, color: themeToUse.textColor.replace('#', ''), align: 'center', fontFace: themeToUse.fontFamily.split(',')[0]
+          });
+        }
+      } else if (slide.type === 'stat') {
+        slideObj.addText(slide.statValue || '+85%', {
+          x: 0.8, y: 1.5, w: 4, h: 2,
+          fontSize: 60, color: themeToUse.accentColor.replace('#', ''), bold: true, align: 'center', fontFace: themeToUse.fontFamily.split(',')[0]
+        });
+        slideObj.addText(slide.title, {
+          x: 5, y: 1.8, w: 4.5, h: 1,
+          fontSize: 28, color: themeToUse.textColor.replace('#', ''), bold: true, fontFace: themeToUse.fontFamily.split(',')[0]
+        });
+        if (slide.subtitle) {
+          slideObj.addText(slide.subtitle, {
+            x: 5, y: 2.8, w: 4.5, h: 1.5,
+            fontSize: 18, color: themeToUse.textColor.replace('#', ''), fontFace: themeToUse.fontFamily.split(',')[0]
+          });
+        }
+      } else if (slide.type === 'quote') {
+        slideObj.addText(`"${slide.subtitle || slide.title}"`, {
+          x: 1, y: 1.8, w: 8, h: 2,
+          fontSize: 24, color: themeToUse.textColor.replace('#', ''), italic: true, align: 'center', fontFace: themeToUse.fontFamily.split(',')[0]
+        });
+        if (slide.quoteAuthor) {
+          slideObj.addText(`— ${slide.quoteAuthor}`, {
+            x: 1, y: 4, w: 8, h: 0.8,
+            fontSize: 16, color: themeToUse.accentColor.replace('#', ''), bold: true, align: 'center', fontFace: themeToUse.fontFamily.split(',')[0]
           });
         }
       } else if (slide.type === 'content') {
@@ -355,17 +432,62 @@ export default function SlideStudioPage() {
               </div>
             </div>
 
-            {/* Theme Settings */}
+            {/* Graphic Design Theme Presets */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <p className="section-overline" style={{ fontSize: 10 }}>Theme</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <p className="section-overline" style={{ fontSize: 10, margin: 0 }}>Graphic Design Presets</p>
+                <span style={{ fontSize: 10, color: 'var(--brand-primary)', fontWeight: 700 }}>Data Studio Inspired</span>
+              </div>
               
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+                {[
+                  { name: 'Slate Dark', bg: '#0D1117', accent: '#38BDF8', text: '#F0F6FC', font: 'Inter, sans-serif' },
+                  { name: 'Midnight Gold', bg: '#111827', accent: '#EAB308', text: '#F9FAFB', font: 'Sora, sans-serif' },
+                  { name: 'Organic Emerald', bg: '#064E3B', accent: '#A7F3D0', text: '#ECFDF5', font: 'Poppins, sans-serif' },
+                  { name: 'Cyber Glow', bg: '#1E1B4B', accent: '#EC4899', text: '#FDF4FF', font: 'Inter, sans-serif' },
+                  { name: 'Warm Editorial', bg: '#FDF8F0', accent: '#991B1B', text: '#1C1917', font: 'Georgia, serif' },
+                ].map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => {
+                      setBgColor(preset.bg);
+                      setAccentColor(preset.accent);
+                      setTextColor(preset.text);
+                      setFontFamily(preset.font);
+                    }}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      border: `1px solid ${bgColor === preset.bg ? brand.colors.primary : 'var(--brand-surface-border)'}`,
+                      backgroundColor: bgColor === preset.bg ? `${brand.colors.primary}18` : 'var(--brand-background)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      cursor: 'pointer',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: 'var(--brand-text-primary)',
+                      textAlign: 'left',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+                      <div style={{ width: 8, height: 14, borderRadius: 2, backgroundColor: preset.bg }} />
+                      <div style={{ width: 8, height: 14, borderRadius: 2, backgroundColor: preset.accent }} />
+                    </div>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{preset.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 4 }}>
                 <div>
                   <label className="label">Background</label>
                   <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} style={{ width: '100%', height: 36, border: 'none', borderRadius: 8, cursor: 'pointer', padding: 0 }} />
                 </div>
                 <div>
-                  <label className="label">Accent</label>
+                  <label className="label">Accent Color</label>
                   <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} style={{ width: '100%', height: 36, border: 'none', borderRadius: 8, cursor: 'pointer', padding: 0 }} />
                 </div>
               </div>
@@ -376,9 +498,11 @@ export default function SlideStudioPage() {
                   <input type="color" value={textColor} onChange={(e) => setTextColor(e.target.value)} style={{ width: '100%', height: 36, border: 'none', borderRadius: 8, cursor: 'pointer', padding: 0 }} />
                 </div>
                 <div>
-                  <label className="label">Font</label>
+                  <label className="label">Font Family</label>
                   <select className="select-input" value={fontFamily} onChange={(e) => setFontFamily(e.target.value)}>
                     <option value="Inter, sans-serif">Inter</option>
+                    <option value="Sora, sans-serif">Sora</option>
+                    <option value="Poppins, sans-serif">Poppins</option>
                     <option value="Georgia, serif">Georgia</option>
                     <option value="Courier New, monospace">Courier</option>
                     <option value="system-ui, sans-serif">System Default</option>
