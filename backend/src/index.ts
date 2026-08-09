@@ -8,6 +8,8 @@ import settingsRoutes from './routes/settings.js';
 
 import { connectDB } from './db.js';
 
+import mongoose from 'mongoose';
+
 dotenv.config();
 connectDB();
 
@@ -28,7 +30,9 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'edsphere-backend' });
+  const dbState = mongoose.connection.readyState;
+  const dbStatus = dbState === 1 ? 'connected' : dbState === 2 ? 'connecting' : 'disconnected';
+  res.json({ status: 'ok', service: 'edsphere-backend', database: dbStatus });
 });
 
 app.listen(PORT, () => {
