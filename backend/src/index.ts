@@ -23,6 +23,10 @@ app.use('/api/settings', settingsRoutes);
 
 const PORT = process.env.PORT || 4000;
 
+app.get('/', (req, res) => {
+  res.send('EdSphere Backend API is running successfully! 🚀');
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'edsphere-backend' });
 });
