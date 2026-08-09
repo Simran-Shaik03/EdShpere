@@ -96,10 +96,18 @@ router.post('/google', async (req, res) => {
         await user.save();
       }
     } else {
-      // Create new user from Google
+      // Create new user from Google with guaranteed unique username
+      let baseUsername = (name || email.split('@')[0]).toLowerCase().replace(/[^a-z0-9_]/g, '');
+      if (!baseUsername) baseUsername = 'user';
+      let uniqueUsername = baseUsername;
+      
+      while (await User.findOne({ username: uniqueUsername })) {
+        uniqueUsername = `${baseUsername}_${Math.floor(1000 + Math.random() * 9000)}`;
+      }
+
       user = new User({
         email: email.toLowerCase(),
-        username: name || email.split('@')[0],
+        username: uniqueUsername,
         googleId
       });
       await user.save();
@@ -109,8 +117,8 @@ router.post('/google', async (req, res) => {
     
     res.json({ token, user: { id: user._id, username: user.username, email: user.email } });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Google Auth Error:', error);
+    res.status(500).json({ error: 'Server error during Google auth' });
   }
 });
 
