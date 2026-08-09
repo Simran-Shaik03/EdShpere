@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [initLoading, setInitLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const logoutInProgress = React.useRef(false);
 
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         console.error('Error initializing AuthContext', e);
       } finally {
-        setIsLoading(false);
+        setInitLoading(false);
       }
     }
   }, []);
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             body: JSON.stringify({
               email: session.user.email,
               name: session.user.name,
-              googleId: (session.user as any).id || session.user.email, // NextAuth sometimes doesn't expose ID directly without callbacks
+              googleId: (session.user as any).id || session.user.email,
             }),
           });
           if (res.ok) {
@@ -87,6 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       syncGoogleSession();
     }
   }, [session, status, token]);
+
+  const effectiveLoading = initLoading || isSyncing || status === 'loading' || (status === 'authenticated' && !token && !user);
 
   const login = useCallback(async (usernameOrEmail: string, password: string): Promise<{ success: boolean; error?: string }> => {
     try {
@@ -161,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider value={{ 
       user, 
       token,
-      isLoading: isLoading || status === 'loading' || isSyncing, 
+      isLoading: effectiveLoading, 
       login, 
       signup, 
       logout, 
