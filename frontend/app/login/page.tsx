@@ -55,11 +55,11 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      const success = await login(email.trim(), password);
-      if (success) {
+      const res = await login(email.trim(), password);
+      if (res.success) {
         router.push('/dashboard');
       } else {
-        setErrorMsg('Invalid email/username or password.');
+        setErrorMsg(res.error || 'Invalid email/username or password.');
         setLoading(false);
       }
     } else if (screen === 'signup') {
@@ -73,14 +73,14 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      const success = await signup(username.trim(), email.toLowerCase().trim(), password);
-      if (success) {
+      const res = await signup(username.trim(), email.toLowerCase().trim(), password);
+      if (res.success) {
         setSuccessMsg('Account created successfully! Redirecting...');
         setTimeout(() => {
           router.push('/dashboard');
         }, 1200);
       } else {
-        setErrorMsg('Username or Email already exists.');
+        setErrorMsg(res.error || 'Username or Email already exists.');
         setLoading(false);
       }
     } else if (screen === 'reset') {
@@ -94,8 +94,8 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      const success = await resetPassword(email.trim(), password);
-      if (success) {
+      const res = await resetPassword(email.trim(), password);
+      if (res.success) {
         setSuccessMsg('Password reset successfully! You can now log in.');
         setTimeout(() => {
           setScreen('login');
@@ -104,7 +104,7 @@ export default function LoginPage() {
           clearMessages();
         }, 2000);
       } else {
-        setErrorMsg('Account with this email was not found.');
+        setErrorMsg(res.error || 'Account with this email was not found.');
       }
       setLoading(false);
     }
